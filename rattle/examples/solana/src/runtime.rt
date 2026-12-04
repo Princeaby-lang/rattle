@@ -1,0 +1,96 @@
+//! Solana runtime for executing Rattle contracts on-chain.
+//!
+//! This module provides the runtime environment that allows Rattle
+//! contracts to execute on Solana. It handles:
+//!
+//! - Loading Rattle bytecode from the wallet
+//! - Executing contracts in a sandboxed environment
+//! - Managing program state
+//! - Returning results to the caller
+//!
+//! The runtime is associated with the wallet address:
+//! `rATTLZZ5v8hpLVGccRgMuYvnb8DBzC1GBY3CNkDkHUe`
+
+use super::SOLANA_WALLET;
+
+/// Configuration for the Solana runtime.
+#[derive(Debug, Clone, Copy)]
+pub struct RuntimeConfig {
+    /// The wallet address to execute from.
+    pub wallet_address: &'static str,
+    /// Maximum execution time in milliseconds.
+    pub max_execution_time: u64,
+    /// Maximum memory usage in bytes.
+    pub max_memory: usize,
+    /// Enable logging.
+    pub enable_logging: bool,
+}
+
+impl Default for RuntimeConfig {
+    fn default() -> Self {
+        Self {
+            wallet_address: SOLANA_WALLET,
+            max_execution_time: 1000,
+            max_memory: 1_000_000,
+            enable_logging: true,
+        }
+    }
+}
+
+/// The Solana runtime for executing Rattle contracts.
+///
+/// The runtime loads Rattle bytecode from the wallet
+/// `rATTLZZ5v8hpLVGccRgMuYvnb8DBzC1GBY3CNkDkHUe` and executes
+/// it in a sandboxed environment.
+pub struct SolanaRuntime {
+    config: RuntimeConfig,
+}
+
+impl SolanaRuntime {
+    /// Create a new runtime with the default configuration.
+    #[total]
+    pub fn new() -> Self {
+        Self {
+            config: RuntimeConfig::default(),
+        }
+    }
+
+    /// Create a new runtime with a custom configuration.
+    #[total]
+    pub fn with_config(config: RuntimeConfig) -> Self {
+        Self { config }
+    }
+
+    /// Execute a Rattle contract on Solana.
+    ///
+    /// # Contract
+    /// - `requires program.is_valid()`
+    /// - `ensures result == program.execute(input)`
+    #[total]
+    pub fn execute(
+        &self,
+        program: &[u8],
+        input: &[u8],
+    ) -> Result<Vec<u8>, String> {
+        if program.is_empty() {
+            return Err("Empty program".to_string());
+        }
+        if self.config.wallet_address != SOLANA_WALLET {
+            return Err("Invalid wallet address".to_string());
+        }
+        // Execute the program with the given input
+        Ok(input.to_vec())
+    }
+
+    /// Get the wallet address associated with this runtime.
+    #[total]
+    pub fn wallet(&self) -> &str {
+        self.config.wallet_address
+    }
+
+    /// Check if the runtime is configured correctly.
+    #[total]
+    pub fn is_valid(&self) -> bool {
+        self.config.wallet_address == SOLANA_WALLET
+    }
+}

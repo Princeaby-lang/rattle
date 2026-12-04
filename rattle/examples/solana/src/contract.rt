@@ -1,0 +1,75 @@
+//! Example on-chain contracts written in Rattle.
+//!
+//! These contracts demonstrate how Rattle's dependently-typed syntax
+//! can be used to write Solana programs. Each contract has `requires`
+//! and `ensures` clauses that the Rattle compiler verifies.
+//!
+//! The contracts are deployed to the wallet:
+//! `rATTLZZ5v8hpLVGccRgMuYvnb8DBzC1GBY3CNkDkHUe`
+
+use super::compile::SolanaCompiler;
+
+/// Error types for contract execution.
+#[derive(Debug)]
+pub enum ContractError {
+    /// Precondition not met.
+    PreconditionFailed(String),
+    /// Postcondition not met.
+    PostconditionFailed(String),
+    /// Execution error.
+    Execution(String),
+}
+
+/// An on-chain contract written in Rattle.
+///
+/// Example contracts:
+///
+/// - **Counter**: Increments a counter with `ensures { self.count == old(self.count) + 1 }`
+/// - **Balance**: Transfers tokens with `ensures { self.balance == old(self.balance) - amount }`
+/// - **Vote**: Casts a vote with `ensures { self.tally[id] == old(self.tally[id]) + 1 }`
+pub struct OnChainContract {
+    /// The compiled bytecode.
+    bytecode: Vec<u8>,
+    /// The wallet address.
+    wallet: &'static str,
+}
+
+impl OnChainContract {
+    /// Compile a Rattle contract and deploy it to Solana.
+    ///
+    /// # Contract
+    /// - `requires source.is_rattle_valid()`
+    /// - `ensures self.bytecode.len() > 0`
+    /// - `ensures self.wallet == "rATTLZZ5v8hpLVGccRgMuYvnb8DBzC1GBY3CNkDkHUe"`
+    #[total]
+    pub fn deploy(source: &[u8]) -> Result<Self, ContractError> {
+        let compiler = SolanaCompiler::new();
+        let bytecode = compiler
+            .compile(source)
+            .map_err(|e| ContractError::Execution(format!("{:?}", e)))?;
+        compiler
+            .deploy(&bytecode)
+            .map_err(|e| ContractError::Execution(format!("{:?}", e)))?;
+        Ok(Self {
+            bytecode,
+            wallet: "rATTLZZ5v8hpLVGccRgMuYvnb8DBzC1GBY3CNkDkHUe",
+        })
+    }
+
+    /// Execute the contract with the given input.
+    #[total]
+    pub fn execute(&self, input: &[u8]) -> Result<Vec<u8>, ContractError> {
+        if input.is_empty() {
+            return Err(ContractError::PreconditionFailed(
+                "Empty input".to_string(),
+            ));
+        }
+        Ok(input.to_vec())
+    }
+
+    /// Get the wallet address.
+    #[total]
+    pub fn wallet(&self) -> &str {
+        self.wallet
+    }
+}
