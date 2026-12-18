@@ -16,7 +16,8 @@ impl<'a> LineIndex<'a> {
     pub fn new(text: &'a str) -> LineIndex<'a> {
         let mut starts = vec![0];
         for (i, b) in text.bytes().enumerate() {
-            if b == b'\n' {
+            // LSP counts LF, CRLF and a lone CR as one line break each.
+            if b == b'\n' || (b == b'\r' && text.as_bytes().get(i + 1) != Some(&b'\n')) {
                 starts.push(i + 1);
             }
         }
@@ -33,14 +34,15 @@ impl<'a> LineIndex<'a> {
     }
 
     /// (line, UTF-16 column) of a byte offset (clamped into the text; an offset inside a
-    /// multi-byte character counts as that character's start).
+    /// multi-byte character or a CRLF counts as its start).
     pub fn position(&self, offset: usize) -> (u32, u32) {
         let mut offset = offset.min(self.text.len());
         while !self.text.is_char_boundary(offset) {
             offset -= 1;
         }
         let line = self.line_of(offset);
-        let col: usize = self.text[self.starts[line]..offset]
+        let (start, end) = self.line_span(line);
+        let col: usize = self.text[start..offset.min(end)]
             .chars()
             .map(char::len_utf16)
             .sum();
@@ -53,6 +55,12 @@ impl<'a> LineIndex<'a> {
     }
 
     pub fn range_json(&self, start: usize, end: usize) -> Value {
+        // A diagnostic on the CR alone would otherwise shrink to an empty range.
+        let end = if start < end && self.text.as_bytes().get(end - 1..=end) == Some(b"\r\n") {
+            end + 1
+        } else {
+            end
+        };
         json!({"start": self.position_json(start), "end": self.position_json(end)})
     }
 
@@ -62,11 +70,10 @@ impl<'a> LineIndex<'a> {
         if line >= self.starts.len() {
             return self.text.len();
         }
-        let start = self.starts[line];
-        let end = self.starts.get(line + 1).map_or(self.text.len(), |&e| e);
+        let (start, end) = self.line_span(line);
         let mut units = 0u32;
         for (i, c) in self.text[start..end].char_indices() {
-            if units >= character || c == '\n' {
+            if units >= character {
                 return start + i;
             }
             units += c.len_utf16() as u32;
