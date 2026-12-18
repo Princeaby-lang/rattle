@@ -193,6 +193,18 @@ fn usage(registry: NativeRegistry) -> ExitCode {
     ExitCode::from(2)
 }
 
+/// A word that is no command, however it was asked about (`antt W --help`, `antt help W`): its name and the commands there are, in two lines on
+/// standard error, and not the whole usage text, which would say nothing of the mistake; exit 2.
+fn no_such_command(word: &str) -> ExitCode {
+    let commands: Vec<&str> = COMMANDS.iter().map(|(name, _)| *name).collect();
+    say(format_args!("antt: `{word}` is not a command"));
+    say(format_args!(
+        "usage: antt COMMAND …, with COMMAND one of {} (`antt help` has every command and flag)",
+        commands.join(", ")
+    ));
+    ExitCode::from(2)
+}
+
 /// What each command does, in a line, for its own help ([`help_for`]).
 const COMMANDS: [(&str, &str); 10] = [
     (
@@ -5939,14 +5951,21 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         [cmd, rest @ ..] if rest.iter().any(|a| a == "--help" || a == "-h") => Some(cmd),
         _ => None,
     };
-    if let Some(help) = of.and_then(|cmd| help_for(cmd, registry)) {
-        out.line(format_args!("{help}"));
-        return out.ends(ExitCode::SUCCESS);
-    }
-    if matches!(
+    let help_first = matches!(
         args.first().map(String::as_str),
         Some("help" | "--help" | "-h")
-    ) {
+    );
+    if let Some(cmd) = of {
+        if let Some(help) = help_for(cmd, registry) {
+            out.line(format_args!("{help}"));
+            return out.ends(ExitCode::SUCCESS);
+        }
+        // (a word that is no command is what `antt CMD --help` reports, whichever way it was asked about: the whole usage text would hide it)
+        if help_first {
+            return no_such_command(cmd);
+        }
+    }
+    if help_first {
         out.line(format_args!("{}", usage_text(registry)));
         return out.ends(ExitCode::SUCCESS);
     }
@@ -5985,13 +6004,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         return usage_error();
     };
     if !CHECKING.contains(&cmd.as_str()) {
-        let commands: Vec<&str> = COMMANDS.iter().map(|(name, _)| *name).collect();
-        say(format_args!("antt: `{cmd}` is not a command"));
-        say(format_args!(
-            "usage: antt COMMAND …, with COMMAND one of {} (`antt help` has every command and flag)",
-            commands.join(", ")
-        ));
-        return ExitCode::from(2);
+        return no_such_command(&cmd);
     }
     let Flags {
         natives,
