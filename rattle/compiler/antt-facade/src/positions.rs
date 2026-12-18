@@ -155,8 +155,10 @@ fn read_arguments(file: &str, head: &str, index: usize, stack: StackBudget) -> O
                     let mark = if ends_a_pattern(*name, end) { "↦" } else { "" };
                     found.extend([tokens.text(file, *name), mark].map(String::from));
                 }
+                // Both sides of `×` share a sequence, but the application ends at the product sign.
                 found.push(
                     rest.clone()
+                        .take_while(|item| !matches!(item, Item::Times(_)))
                         .nth(index)
                         .and_then(text_of)
                         .unwrap_or_default(),
