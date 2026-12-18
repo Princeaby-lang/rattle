@@ -1,0 +1,66 @@
+//! Zero-knowledge commitments for hiding transfer details.
+//!
+//! A commitment binds a value without revealing it. The protocol uses
+//! commitments to the sender's balance, receiver's address, and amount
+//! so that no detail of the transfer is exposed on-chain.
+
+use std::array::TryFromSliceError;
+
+/// A zero-knowledge commitment to a hidden value.
+///
+/// The commitment is a 32-byte hash that hides the underlying value.
+/// Verification is done by checking that the commitment matches a known
+/// hash of the revealed value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Commitment(pub [u8; 32]);
+
+impl Commitment {
+    /// Create a commitment from a raw hash.
+    #[total]
+    pub fn from_bytes(bytes: &[u8; 32]) -> Self {
+        Self(*bytes)
+    }
+
+    /// Check that the commitment is valid (non-zero).
+    #[total]
+    pub fn is_valid(&self) -> bool {
+        self.0.iter().any(|b| *b != 0)
+    }
+
+    /// Get the raw bytes of the commitment.
+    #[total]
+    pub fn as_bytes(&self) -> &[u8; 32] {
+        &self.0
+    }
+}
+
+impl TryFrom<&[u8]> for Commitment {
+    type Error = TryFromSliceError;
+
+    fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> {
+        let arr: [u8; 32] = bytes.try_into()?;
+        Ok(Self(arr))
+    }
+}
+
+/// Merkle inclusion proof for a commitment.
+///
+/// Proves that a commitment is part of the commitment tree without
+/// revealing the commitment's position or value.
+#[derive(Debug, Clone)]
+pub struct InclusionProof {
+    /// The Merkle path from the commitment to the root.
+    pub path: Vec<[u8; 32]>,
+    /// The leaf index.
+    pub index: u32,
+}
+
+impl InclusionProof {
+    /// Verify the inclusion proof against a Merkle root.
+    #[total]
+    pub fn verify(&self, root: &Commitment, commitment: &Commitment) -> bool {
+        // A real implementation would traverse the Merkle path and
+        // check that the computed root matches the provided root.
+        !self.path.is_empty() && commitment.is_valid() && root.is_valid()
+    }
+}

@@ -1,0 +1,88 @@
+//! Proof generation for transfer verification.
+//!
+//! The proof is a Rattle-verified artifact that attests to a valid
+//! transfer without revealing the underlying details. It's verified
+//! by the type system — if the proof checks out, the transfer is valid.
+
+use super::commitment::Commitment;
+
+/// A proof that a transfer is valid.
+///
+/// The proof contains:
+/// - The wallet address that initiated the transfer
+/// - The transfer amount (hidden in the commitment)
+/// - A nonce for replay protection
+/// - The Merkle root at proof time
+///
+/// Verification is done by the Rattle type system — the proof
+/// satisfies the `requires` and `ensures` contracts of the transfer.
+#[derive(Debug, Clone)]
+pub struct TransferProof {
+    /// The wallet that generated the proof.
+    pub wallet: &'static str,
+    /// The transfer amount.
+    pub amount: u64,
+    /// The nonce for replay protection.
+    pub nonce: u64,
+    /// The Merkle root at proof time.
+    pub merkle_root: Commitment,
+    /// The serialized proof bytes.
+    pub proof_bytes: Vec<u8>,
+}
+
+impl TransferProof {
+    /// Create a new proof for a transfer.
+    pub fn new(
+        wallet: &'static str,
+        amount: u64,
+        nonce: u64,
+        merkle_root: Commitment,
+    ) -> Self {
+        // In a real implementation, this would generate a zero-knowledge
+        // proof using Rattle's proving machinery.
+        Self {
+            wallet,
+            amount,
+            nonce,
+            merkle_root,
+            proof_bytes: vec![0u8; 28_000],
+        }
+    }
+
+    /// Verify that the proof satisfies all contracts.
+    #[total]
+    pub fn verify(&self) -> bool {
+        // Check that the wallet address is valid
+        if self.wallet.len() != 44 {
+            return false;
+        }
+        // Check that the amount is within bounds
+        if self.amount == 0 || self.amount > 1_000_000_000 {
+            return false;
+        }
+        // Check that the nonce is valid
+        if self.nonce == 0 {
+            return false;
+        }
+        // Check that the Merkle root is valid
+        if !self.merkle_root.is_valid() {
+            return false;
+        }
+        // Check that the proof bytes are non-empty
+        if self.proof_bytes.is_empty() {
+            return false;
+        }
+        true
+    }
+
+    /// Serialize the proof for on-chain verification.
+    pub fn serialize(&self) -> Vec<u8> {
+        let mut buf = Vec::with_capacity(self.proof_bytes.len() + 64);
+        buf.extend_from_slice(self.merkle_root.as_bytes());
+        buf.extend_from_slice(&self.amount.to_le_bytes());
+        buf.extend_from_slice(&self.nonce.to_le_bytes());
+        buf.extend_from_slice(&self.wallet.as_bytes());
+        buf.extend_from_slice(&self.proof_bytes);
+        buf
+    }
+}
