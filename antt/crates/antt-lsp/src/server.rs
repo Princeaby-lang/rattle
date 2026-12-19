@@ -551,7 +551,7 @@ impl<'f> Server<'f> {
                             json!({"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}})
                         }
                     };
-                    Some(json!({"uri": path_to_uri(&path), "range": range}))
+                    Some(json!({"uri": path_to_uri(&without_dot_segments(&path)), "range": range}))
                 }
                 // (there is no file for an editor to open)
                 DefSite::BuiltIn { .. } | DefSite::Built { .. } => None,
@@ -823,6 +823,27 @@ pub fn path_to_uri(path: &str) -> String {
         }
     }
     s
+}
+
+/// An absolute `path` without its `.`, `..` and empty segments, as RFC 3986 §5.2.4 takes them out of a URI:
+/// `/a/b/../c/./d` → `/a/c/d`. A project file's `"../lib"` leaves such segments in the paths of the files
+/// below it, and an editor knows a document by the text of its URI: with them, a definition would send it to
+/// a second document for a file that it has open. The text alone is read, as an editor reads it, so a `..`
+/// after a symbolic link to a folder names what the editor would open, not what the system would. Any
+/// other path is returned unchanged.
+pub fn without_dot_segments(path: &str) -> String {
+    if !path.starts_with('/') {
+        return path.to_owned();
+    }
+    let mut kept: Vec<&str> = Vec::new();
+    for segment in path.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => _ = kept.pop(),
+            _ => kept.push(segment),
+        }
+    }
+    format!("/{}", kept.join("/"))
 }
 
 /// The analysis of a document whose front end panicked: one diagnostic, nothing else.

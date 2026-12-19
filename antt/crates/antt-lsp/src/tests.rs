@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 /// Reports what it is told to: one diagnostic on "bad" (and a panic, when asked for them, at "explode"), tokens for every word, hover and
 /// definition for the word "use" pointing at the word "def"; the words "far", "odd", "sham" and "twin" are declared in other files ([`FAR`], [`ODD`], [`SHAM`], [`TWIN`]), and
-/// "woven" was made from a place in the first; a line `reads PATH` makes PATH a
+/// "woven" was made from a place in the first; the word "dotted" is declared in the first too, by a path with a `..` in it; a line `reads PATH` makes PATH a
 /// file the analysis read for an import on that line, `reaches PATH` one it read through another,
 /// `governed PATH` its project file.
 struct Stub;
@@ -171,6 +171,10 @@ impl Analysis for StubAnalysis {
             }],
             Some((_, "far")) => vec![DefSite::OtherFile {
                 path: FAR.into(),
+                span: Span::new(8, 11),
+            }],
+            Some((_, "dotted")) => vec![DefSite::OtherFile {
+                path: "/no/such/folder/sub/../Far.rt".into(),
                 span: Span::new(8, 11),
             }],
             Some((_, "odd")) => vec![DefSite::OtherFile {
@@ -1669,4 +1673,31 @@ fn uris_and_paths() {
     assert_eq!(uri_to_path("untitled:Untitled-1"), "untitled:Untitled-1");
     assert_eq!(path_to_uri("/a/b c.antt"), "file:///a/b%20c.antt");
     assert_eq!(uri_to_path(&path_to_uri("/tmp/λ.antt")), "/tmp/λ.antt");
+}
+
+/// A project file's `"../../lib"` leaves its `..` in the paths of that library's files. An editor knows a
+/// document by the text of its URI, so the URI of a definition there has to be the one without them.
+#[test]
+fn a_definitions_uri_has_no_dot_segments() {
+    use crate::server::without_dot_segments;
+    assert_eq!(
+        without_dot_segments("/p/docs/primer/../../lib/src/A.antt"),
+        "/p/lib/src/A.antt"
+    );
+    assert_eq!(without_dot_segments("/a/./b//c/../d.antt"), "/a/b/d.antt");
+    assert_eq!(without_dot_segments("/../a.antt"), "/a.antt");
+    assert_eq!(without_dot_segments("/a/b.antt"), "/a/b.antt");
+    // (no absolute path: left as it is)
+    assert_eq!(without_dot_segments("a/../b.antt"), "a/../b.antt");
+    assert_eq!(without_dot_segments(ODD), ODD);
+
+    let (out, _) = session(&[
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}),
+        json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+            "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "dotted\n"}}}),
+        json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/definition",
+               "params": {"textDocument": {"uri": URI}, "position": {"line": 0, "character": 1}}}),
+    ]);
+    let answer = out.iter().find(|m| m["id"] == 2).unwrap();
+    assert_eq!(answer["result"][0]["uri"], "file:///no/such/folder/Far.rt");
 }
