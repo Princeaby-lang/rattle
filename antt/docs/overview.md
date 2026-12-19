@@ -2,7 +2,7 @@
 
 The long form of `README.md`. Paths are from AnTT's folder.
 
-Research preview. Not maintained and not accepting contributions.
+Research preview from Anthropic. Upstream does not accept contributions; this copy, in the [Open Rattles](../../README.md) fork, does: see [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 Copyright 2026 Anthropic PBC
 

@@ -388,15 +388,23 @@ pub(crate) fn lang(item: syntax::Item<'_>) -> Outcome<Option<LangItem>> {
     }
 }
 
+/// One `#[inline]` at most, with one lone word at most: `always` or `never` (#121).
 pub(crate) fn inline(attributes: Attributes<'_>) -> Outcome<Inline> {
-    if find(attributes, "inline").is_none() {
+    if find_only(attributes, "inline")?.is_none() {
         return Ok(Inline::Unmarked);
     }
-    let Some(path) = paths(attributes, "inline")?.pop() else {
+    let mut paths = paths(attributes, "inline")?;
+    let Some(path) = paths.pop() else {
         return Ok(Inline::Hint);
     };
+    if !paths.is_empty() {
+        return Err((path.span(), Error::MalformedAttribute));
+    }
+    let Some(name) = path.as_ident() else {
+        return Err((path.span(), Error::MalformedAttribute));
+    };
 
-    match path.segments().element(0).name().as_str() {
+    match name.as_str() {
         "always" => Ok(Inline::Always),
         "never" => Ok(Inline::Never),
         _ => Err((path.span(), Error::MalformedAttribute)),
