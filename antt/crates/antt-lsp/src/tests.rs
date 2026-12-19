@@ -365,6 +365,24 @@ fn positions_convert_both_ways_in_utf16_units() {
     assert_eq!(idx.line_span(1), (3, text.len() - 1));
 }
 
+/// A line/character past 2^32 must not wrap to the low 32 bits' position (#107):
+/// line 4294967299 is 2^32 + 3, and line 3 of this text is the word "use".
+#[test]
+fn a_position_past_32_bits_is_clamped_not_wrapped() {
+    let (out, _) = session(&[
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}),
+        json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+        json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+            "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "def x\n\n\nuse y\n"}}}),
+        json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover",
+               "params": {"textDocument": {"uri": URI}, "position": {"line": 4294967299u64, "character": 1}}}),
+        json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+        json!({"jsonrpc": "2.0", "method": "exit"}),
+    ]);
+    let answer = out.iter().find(|m| m["id"] == 2).expect("a response");
+    assert_eq!(answer["result"], Value::Null, "{answer}");
+}
+
 /// A name declared in a text that is compiled into the front end: the command line says where in that
 /// text, and the server, which has no file to send an editor to, answers as for a name with no place.
 #[test]
