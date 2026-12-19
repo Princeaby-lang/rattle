@@ -71,9 +71,11 @@ nix build .
 nix develop
 ```
 
-Enable Nix's `nix-command` and `flakes` experimental features if needed. Nix pins the build inputs in `flake.lock`, uses the Rust nightly in `antt/rust-toolchain.toml` with its musl target, and fetches Cargo dependencies before building offline. The build runs the full bootstrap, including the final stage comparison, and still requires about 32 GiB of memory and four to six hours. Use `nix build . --cores 12` to limit Cargo jobs and CPU-count-based bootstrap parallelism on a suitably sized machine.
+Enable Nix's `nix-command` and `flakes` experimental features if needed. Nix pins the build inputs in `flake.lock`, uses the Rust nightly in `antt/rust-toolchain.toml` with its musl target, and fetches Cargo dependencies before building offline. The build runs the full bootstrap, including the final stage comparison, and still requires about 32 GiB of memory and four to six hours. Use `nix build . --cores 12` to limit Cargo jobs and concurrent compiler commands in the bootstrap.
 
 The default package retains the bootstrap's memory-based limit on AnTT workers. On a machine with enough RAM, or dynamically managed memory, `nix build .#rattle-parallel --cores 20` explicitly overrides that initial estimate with 20 workers. Each AnTT worker can need 4 GiB, and failed batches still retry with fewer workers and more memory. These are job limits, not a promise to use every core: crate dependencies, Rust's release optimizations, and dependency-ordered bootstrap phases can leave slots idle.
+
+`nix flake check` runs fast bootstrap scheduling tests with stand-in compiler commands, including job limits, interface dependency barriers, slot reuse, and failure propagation. It does not run the full compiler bootstrap. Without Nix, run `bash rattle/bootstrap/check-parallelism.sh` from the repository root with Bash and Python 3 available.
 
 The development shell includes that Rust toolchain, rustfmt, Clippy, rust-analyzer, the Bazel version in `rattle/.bazelversion`, GCC, Make, Python, Git, ripgrep, GDB, strace, ShellCheck, and nixfmt. Entering it does not build Rattle, but the first run may build the pinned Bazel from source. To use the Nix-built compiler with the checkout's Bazel rules:
 

@@ -164,6 +164,19 @@
         });
       };
 
+      checks.${system}.bootstrap-parallelism =
+        pkgs.runCommand "rattle-bootstrap-parallelism"
+          {
+            nativeBuildInputs = [
+              pkgs.bash
+              pkgs.python3
+            ];
+          }
+          ''
+            bash ${source}/rattle/bootstrap/check-parallelism.sh
+            touch "$out"
+          '';
+
       devShells.${system}.default = pkgs.mkShell {
         packages =
           (lib.remove rust buildTools)
