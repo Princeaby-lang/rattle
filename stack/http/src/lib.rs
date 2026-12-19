@@ -1,0 +1,16 @@
+//! `http`: HTTP/1.1 for the Rattle back end. See issue #69 (B2, B4).
+//!
+//! Owns: reading a request head from bytes, writing a response to bytes,
+//! and routing a method and path to a handler. All three are pure: no
+//! socket, no clock, no thread. The `server` crate does the I/O and calls
+//! this crate, so everything here can be proved.
+//!
+//! Like `ui`, these files are Rattle's Rust dialect (`.rs`), so rustc builds
+//! them today; contracts come when a file is renamed to `.rt`.
+
+pub mod request;
+pub mod response;
+pub mod router;
+
+#[cfg(test)]
+mod tests;
