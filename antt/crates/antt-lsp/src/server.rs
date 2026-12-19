@@ -815,14 +815,49 @@ pub fn uri_to_path(uri: &str) -> String {
 
 pub fn path_to_uri(path: &str) -> String {
     let mut s = String::from("file://");
+    // An absolute path's `.`/`..`/empty segments are removed on the text, as RFC 3986
+    // section 5.2.4 does (#106): a path joined from a relative mount otherwise reaches the
+    // editor with its `..` segments in it, naming a second document for a file already open
+    // under its plain URI. Doing it without the file system also avoids turning `/tmp`
+    // into `/private/tmp` on macOS.
+    if let Some(rest) = path.strip_prefix('/') {
+        let mut kept: Vec<&str> = Vec::new();
+        for segment in rest.split('/') {
+            match segment {
+                "" | "." => {}
+                ".." => {
+                    kept.pop();
+                }
+                segment => kept.push(segment),
+            }
+        }
+        for &segment in &kept {
+            s.push('/');
+            for b in segment.bytes() {
+                push_byte(&mut s, b);
+            }
+        }
+        if kept.is_empty() || path.ends_with('/') {
+            s.push('/');
+        }
+        return s;
+    }
     for b in path.bytes() {
-        if b.is_ascii_alphanumeric() || b"/-._~".contains(&b) {
-            s.push(b as char);
+        if b == b'/' {
+            s.push('/');
         } else {
-            s += &format!("%{b:02X}");
+            push_byte(&mut s, b);
         }
     }
     s
+}
+
+fn push_byte(s: &mut String, b: u8) {
+    if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+        s.push(b as char);
+    } else {
+        *s += &format!("%{b:02X}");
+    }
 }
 
 /// The analysis of a document whose front end panicked: one diagnostic, nothing else.
