@@ -52,7 +52,8 @@ struct line {
 
 // The memory shared by one runner and its stand-in, at the same address in both.
 static struct shared {
-  int status, signal;  // how both end
+  int status;  // how both end
+  atomic_int signal;
   sem_t over;
   atomic_int runner;
   sem_t listening;  // held to take signals, and to look at or shorten mapped files
@@ -79,7 +80,7 @@ static void move_in(struct shared *fresh) {
 
 // Raw system calls, because glibc refuses signals 32 and 33.
 static _Noreturn void end(void) {
-  int number = shared->signal;
+  int number = atomic_load(&shared->signal);
   if (number == 0) _exit(shared->status);
   uint64_t default_action[4] = {0}, mask = 1ull << (number - 1);
   if (mask & 0x418004FC) prctl(PR_SET_DUMPABLE, 0);  // the signals that dump core
@@ -251,6 +252,7 @@ static struct shared *new_memory(long *name) {
   shmctl(*name, IPC_RMID, NULL);
   if (fresh == (void *)-1) return NULL;
   fresh->status = FAILED;
+  atomic_store(&fresh->signal, 0);
   fresh->runner = getpid();
   sem_init(&fresh->listening, 1, 1);
   sem_init(&fresh->over, 1, 0);
@@ -290,7 +292,7 @@ static void hold_signals(void) {
 
 // Lean's run time exits by itself when it runs out of memory.
 static void give_up(void) {
-  shared->signal = 0;
+  atomic_store(&shared->signal, 0);
   _exit(FAILED);
 }
 
@@ -350,7 +352,7 @@ static int ended(int end) { return poll(&(struct pollfd){end, POLLIN, 0}, 1, 0) 
 static void await_lines(struct shared *fresh, int end) {
   for (size_t i = 0; i < lines; i++)
     while (!answered(&fresh->lines[i], 1000) && !ended(end)) continue;
-  fresh->signal = SIGKILL;
+  atomic_store(&fresh->signal, SIGKILL);
 }
 
 // A child has its own folder and descriptors and no new namespace, and sends SIGCHLD to its maker
@@ -475,9 +477,9 @@ lean_obj_res host_yield(void) {
 
 // The stand-in ends first, so that its files are closed when the runner has ended.
 lean_obj_res host_end(uint8_t status, uint8_t signal) {
-  int started = shared->signal != 0;
+  int started = atomic_load(&shared->signal) != 0;
   shared->status = status;
-  shared->signal = signal;
+  atomic_store(&shared->signal, signal);
   sem_post(&shared->over);
   if (started) sleep(5);  // watch cuts this short
   end();
@@ -553,7 +555,7 @@ uint8_t host_fork_runner(uint64_t index) {
   pid_t copy = fork();
   if (copy < 0) {
     perror("x86-run: host: fork failed, so the new process ends with status 125");
-    child->memory->signal = 0;
+    atomic_store(&child->memory->signal, 0);
   }
   if (copy != 0) {
     child->memory->runner = copy;
@@ -565,9 +567,9 @@ uint8_t host_fork_runner(uint64_t index) {
   stand_in = child->number;
   for (size_t i = 0; i <= NEW_CHILD; i++) forget(&children[i]);
   memset(asking, 0, lines * sizeof *asking);
-  shared->signal = 0;
+  forget_timers();  // a forked runner inherits none of its parent's timers
+  atomic_store(&shared->signal, SIGKILL);
   start_thread(watch, NULL);
-  shared->signal = SIGKILL;
   return copied = 1;
 }
 
