@@ -1669,4 +1669,14 @@ fn uris_and_paths() {
     assert_eq!(uri_to_path("untitled:Untitled-1"), "untitled:Untitled-1");
     assert_eq!(path_to_uri("/a/b c.antt"), "file:///a/b%20c.antt");
     assert_eq!(uri_to_path(&path_to_uri("/tmp/λ.antt")), "/tmp/λ.antt");
+    // dot segments are removed textually, as RFC 3986 section 5.2.4 (#106): a definition in a
+    // relatively mounted library joined to the project folder keeps its `..` segments otherwise,
+    // and the editor then knows the file by two different URIs
+    assert_eq!(
+        path_to_uri("/REPO/antt/docs/primer/../../lib/src/HLevel.antt"),
+        "file:///REPO/antt/lib/src/HLevel.antt"
+    );
+    assert_eq!(path_to_uri("/a/./b//c/../d"), "file:///a/b/d");
+    assert_eq!(path_to_uri("/../a"), "file:///a");
+    assert_eq!(path_to_uri("/a/b/"), "file:///a/b/");
 }
