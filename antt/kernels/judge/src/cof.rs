@@ -382,7 +382,57 @@ impl<'h> Machine<'h> {
         }
     }
 
+    /// Compare the exact set of factors of one repeated associative connective.
+    /// A miss or a large form leaves the implication procedure unchanged.
+    fn same_factors(&mut self, a: Val, b: Val, kind: Kind) -> bool {
+        let mut sides = [Set::default(), Set::default()];
+        for (root, leaves) in [a, b].into_iter().zip(sides.iter_mut()) {
+            let mut seen = Set::default();
+            let mut work = vec![root];
+            while let Some(w) = work.pop() {
+                // Keep this optional, read-only work in its own per-item allowance.
+                // A miss must leave the existing implication meter untouched.
+                let Some(left) = self.conv.cof_factor_probe_left.checked_sub(1) else {
+                    return false;
+                };
+                self.conv.cof_factor_probe_left = left;
+                if !seen.insert(w) {
+                    continue;
+                }
+                if self.kind_of(w) == Some(kind) {
+                    work.extend([self.part(w, 0), self.part(w, 1)]);
+                } else {
+                    leaves.insert(w);
+                }
+            }
+        }
+        sides[0] == sides[1]
+    }
+
     pub fn equivalent(&mut self, a: Val, b: Val) -> bool {
+        if a == b {
+            return true;
+        }
+        if !cfg!(antt_plain_way)
+            && let Some(kind @ (Kind::CofAnd | Kind::CofOr)) = self.kind_of(a)
+            && self.kind_of(b) == Some(kind)
+        {
+            let (a0, a1, b0, b1) = (
+                self.part(a, 0),
+                self.part(a, 1),
+                self.part(b, 0),
+                self.part(b, 1),
+            );
+            if a0 == b1 && a1 == b0 {
+                return true;
+            }
+            if self.conv.cof_factor_probe_left > 0
+                && [a0, a1, b0, b1].into_iter().any(|w| self.kind_of(w) == Some(kind))
+                && self.same_factors(a, b, kind)
+            {
+                return true;
+            }
+        }
         self.entails(a, b) && self.entails(b, a)
     }
 
