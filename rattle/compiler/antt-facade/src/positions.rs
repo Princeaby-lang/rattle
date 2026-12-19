@@ -18,6 +18,7 @@ use antt_elab::token::lex;
 use antt_terms::StackBudget;
 
 use crate::outline::Names;
+use crate::parsed::may_be_operator;
 use crate::product::as_file;
 use crate::product::may_spell;
 use crate::stacks::on_large_stack;
@@ -157,6 +158,9 @@ fn read_arguments(file: &str, head: &str, index: usize, stack: StackBudget) -> O
                 }
                 found.push(
                     rest.clone()
+                        .take_while(|it| {
+                            !may_be_operator(file, &tokens, it) && !matches!(it, Item::Times(_))
+                        })
                         .nth(index)
                         .and_then(text_of)
                         .unwrap_or_default(),

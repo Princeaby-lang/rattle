@@ -579,6 +579,15 @@ fn lists_an_argument_at_each_use() {
     assert_eq!(second("m.f {0} a b"), ["b"]);
     assert_eq!(second("(m.f a) b"), [""]);
     assert_eq!(second("outer.m.f a b × mm.f c d"), ["b"]);
+    assert_eq!(second("m.f a and b"), [""]);
+    assert_eq!(second("m.f a or m.f b c"), ["", "c"]);
+}
+
+#[test]
+fn word_operators_hide_the_form() {
+    for text in ["p ∨ q", "p or q", "x at v"] {
+        assert_eq!(antt_facade::Parsed::new(text).kind(0), 0, "{text}");
+    }
 }
 
 #[test]
