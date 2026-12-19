@@ -1,0 +1,44 @@
+# The project's web page (site/) on Cloudflare Pages (project "openrattle"),
+# served at https://openrattles.com/. The daily run refreshes the fork table.
+# Deploying needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets;
+# without them the job still builds the page, so a broken build shows up.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml", ".github/scripts/build_site.sh", ".github/scripts/fork_table.py"]
+  schedule:
+    - cron: "17 3 * * *"  # daily, to refresh the fork table
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Build the page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/build_site.sh "$RUNNER_TEMP/site"
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::no CLOUDFLARE_API_TOKEN secret: built, not published"
+            exit 0
+          fi
+          npx --yes wrangler@4.172.0 pages deploy "$RUNNER_TEMP/site" --project-name=openrattle \
+            --branch=main --commit-hash="$GITHUB_SHA"
