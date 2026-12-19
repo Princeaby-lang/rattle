@@ -191,6 +191,14 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 - **Incremental adoption**: How can we make it easy to incrementally adopt Rattle within an existing Rust crate graph as well as from other language ecosystems, like JavaScript, the JVM, and .NET?
 - **Toolchain and package management**: Rattle currently assumes a monorepo-like setup driven by Bazel and doesn't provide any package registry.
 
+## Community
+
+Rattle is a research preview, so the ecosystem around it is being built in the open by the people using it:
+
+- **[rattle-doctor](https://github.com/Zdgsd/rattle-doctor)** — "can my machine run Rattle?" readiness checks, with CI on ubuntu, windows and macos, plus a [prebuilt AnTT binary](https://github.com/Zdgsd/rattle-doctor/releases/tag/antt-v0.0.0) so the first proof-check is a download instead of a multi-hour build.
+- **[rattle-pm](https://github.com/Zdgsd/rattle-pm)** — a lockfile-first package manager: a package is a git repo with tags, the lock pins the revision and content hash, and the manifest carries a `proved` field.
+- **[rattle-json](https://github.com/Zdgsd/rattle-json)** — the first real package, and the first dependency an agentic framework needs.
+
 ## Acknowledgments
 
 Rattle builds on decades of work from the programming languages community. We owe the most to:
