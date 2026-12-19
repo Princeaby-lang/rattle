@@ -49,11 +49,13 @@ fn pair(term: Part, value: Part, (rank, kept): (u32, bool)) -> Part {
     ])
 }
 
-/// A term with the place that its value has among the others.
+/// A term with the place that its value has among the others. A variable or a record field is
+/// atomic: its value cannot be worked out from the others shown, where a subterm's can.
 struct Row {
     term: N,
     rank: u32,
     short: bool,
+    atomic: bool,
 }
 
 impl Search<'_, '_, '_> {
@@ -197,19 +199,28 @@ impl Search<'_, '_, '_> {
             let spelled = self.spelled(term);
             let (size, code) = self.size_shown(spelled, LONG);
             let short = size <= SHORT && !code;
+            let atomic = matches!(self.head(term), Head::Var(..) | Head::Proj(_));
             let rank = match (of_the_goal.contains(&term), short) {
                 _ if met.contains(&term) && !inner.contains(&term) => LONG.saturating_sub(size),
+                // A short variable or field ranks with the goal's own inner terms, wherever it
+                // was met: cut off, it is the one value the reader cannot work out again.
+                _ if atomic && short => INNER,
                 (true, true) => INNER,
                 (false, true) => INNER + 1,
                 _ => INNER + 2,
             };
-            rows.extend((size <= LONG).then_some(Row { term, rank, short }));
+            rows.extend((size <= LONG).then_some(Row {
+                term,
+                rank,
+                short,
+                atomic,
+            }));
         }
         let level = |n| match self.head(n) {
             Head::Var(l, _) => l,
             _ => u32::MAX,
         };
-        rows.sort_by_key(|it| (it.rank, level(it.term), it.term));
+        rows.sort_by_key(|it| (it.rank, !it.atomic, level(it.term), it.term));
         rows
     }
 
@@ -229,7 +240,10 @@ impl Search<'_, '_, '_> {
     /// The values, and how many more terms have one.
     pub fn values_shown(&mut self, goal: Goal, checked: Option<&Checked>) -> (Vec<Part>, usize) {
         let (mut all, mut more, mut had) = (Vec::new(), 0, Set::default());
-        for Row { term, rank, short } in self.rows(goal) {
+        for Row {
+            term, rank, short, ..
+        } in self.rows(goal)
+        {
             let Some(told) = self.told_of(term) else {
                 continue;
             };

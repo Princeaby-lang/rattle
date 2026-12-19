@@ -2046,6 +2046,46 @@ u : (f : ℕ → ℕ) ({names} : ℕ) → 5 ≤ x13 → f ({sum}) + x0 ≡ {sum}
     );
 }
 
+/// A refusal's twelve values give the record's fields before the subterms built from them, so
+/// the field the failure turns on is not the one cut: here `old` and `new` differ only in
+/// `r.hard`, and the goal fails only where it is `false`.
+#[test]
+fn a_refusal_gives_fields_before_the_subterms_built_from_them() {
+    let said = report(
+        "fields-first",
+        "infixr 2 ◌||◌
+abbrev ◌||◌ : Bool → Bool → Bool
+true || _ = true
+false || b = b
+
+record Request : Type 0 where
+  force : Bool
+  dry : Bool
+  mirror : Bool
+  hard : Bool
+  unread : Bool
+  skip : Bool
+  amend : Bool
+  pushed : Bool
+
+old : Request → Bool
+old r = (r.force && not r.dry) || (r.mirror && not r.dry) || r.unread || r.skip || (r.amend && r.pushed)
+
+new : Request → Bool
+new r = (r.force && not r.dry && r.hard) || (r.mirror && not r.dry) || r.unread || r.skip || (r.amend && r.pushed)
+
+same : (r : Request) → new r ≡ false → old r ≡ false
+unfolding old new ◌||◌
+same r h = grind_qf\n",
+    );
+    let words = &said["same"].2;
+    let hard = words.find("`r.hard` = `false`");
+    assert!(hard.is_some(), "{words}");
+    if let Some(composite) = words.find("`r.force && not r.dry`") {
+        assert!(hard.unwrap() < composite, "{words}");
+    }
+}
+
 /// A shut definition in the goal or in a hypothesis is tried on an `unfolding` line; in a signature, where no line serves, it is named.
 #[test]
 fn a_shut_definition_gets_a_trial_run() {
