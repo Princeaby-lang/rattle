@@ -15,3 +15,6 @@ int withdrawn_timer(siginfo_t *found);
 
 // The guest took a signal with this count.
 void note_overrun(unsigned timer, int count);
+
+// Forgets every timer. A runner made by fork() has none: POSIX timers are not inherited.
+void forget_timers(void);

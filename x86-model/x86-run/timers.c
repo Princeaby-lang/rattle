@@ -81,3 +81,10 @@ int withdrawn_timer(siginfo_t *found) {
 void note_overrun(unsigned timer, int overrun) {
   if (timer < count) timers[timer].overrun = overrun;
 }
+
+void forget_timers(void) {
+  free(timers);
+  timers = NULL;
+  count = 0;
+  withdrawn = -1;
+}
