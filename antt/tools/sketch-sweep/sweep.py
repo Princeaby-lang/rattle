@@ -24,6 +24,7 @@ import argparse
 import concurrent.futures
 import contextlib
 import fnmatch
+import fractions
 import importlib
 import io
 import json
@@ -47,7 +48,8 @@ FIXTURES = "fixtures/surface/accept"
 # A whole sweep that makes fewer sketches than this did not see the fixtures: COULD NOT RUN.
 FLOOR = 6000
 # A sketch counts as dearer (or cheaper) if its steps are a tenth more (or less) and differ by at least SMALL.
-TENTH, SMALL = 1.1, 1000
+# (a fraction, since the float 1.1 is a little more than it: 1.1 * 11000 > 12100)
+TENTH, SMALL = fractions.Fraction(11, 10), 1000
 # The last line names at most this many sketches in one list. DIR/out/rows.tsv has them all.
 NAMED = 12
 SCRATCH_PROJECT = '{"name": "scratch", "src": "."}\n'
@@ -456,7 +458,7 @@ class Score:
             self.base_steps,
             self.head_steps,
             self.head_steps / self.base_steps if self.base_steps else 1.0,
-            TENTH,
+            float(TENTH),
             len(self.dearer),
             "x%.2f (%s)" % worst[:2] if worst else "none",
             self.cheaper,
@@ -953,6 +955,22 @@ def cases():
         "steps, on the 6 sketches with one verdict on both builds and neither out of memory or stack: "
         "base 25080, head 107010 (x4.267); "
         "up by x1.1 or more 1, the worst x17.97 (a:5); down by as much 1",
+    )
+
+    def edge(b, h):
+        score = Score()
+        score.add(
+            "a:1",
+            fake(f=("has-holes", ["T"], [], [], b - 10)),  # (10 more are the kernel's)
+            fake(f=("has-holes", ["T"], [], [], h - 10)),
+            [],
+        )
+        return len(score.dearer), score.cheaper
+
+    expect(
+        "steps: exactly a tenth more is dearer, and with the builds swapped it is cheaper",
+        [edge(11000, h) for h in (12099, 12100, 12101)] == [(0, 0), (1, 0), (1, 0)]
+        and [edge(b, 11000) for b in (12099, 12100, 12101)] == [(0, 0), (0, 1), (0, 1)],
     )
     many = Score()
     many.by[ENDS] = ["a:%d" % n for n in range(NAMED + 3)]
