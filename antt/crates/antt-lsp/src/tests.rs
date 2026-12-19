@@ -1666,6 +1666,10 @@ fn what_a_glob_brings_has_a_key_of_its_own() {
 fn uris_and_paths() {
     use crate::server::{path_to_uri, uri_to_path};
     assert_eq!(uri_to_path("file:///a/b%20c.antt"), "/a/b c.antt");
+    assert_eq!(uri_to_path("file:/a/b%20c.antt"), "/a/b c.antt");
+    assert_eq!(uri_to_path("file://localhost/a/b%20c.antt"), "/a/b c.antt");
+    assert_eq!(uri_to_path("file://LOCALHOST/a/b.antt"), "/a/b.antt");
+    assert_eq!(uri_to_path("file://remote/a.antt"), "file://remote/a.antt");
     assert_eq!(uri_to_path("untitled:Untitled-1"), "untitled:Untitled-1");
     assert_eq!(path_to_uri("/a/b c.antt"), "file:///a/b%20c.antt");
     assert_eq!(uri_to_path(&path_to_uri("/tmp/λ.antt")), "/tmp/λ.antt");
