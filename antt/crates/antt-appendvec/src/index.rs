@@ -37,6 +37,7 @@ fn tiers(cap: usize) -> impl Iterator<Item = (usize, usize)> {
 }
 
 pub struct AtomicIndex {
+    bounds: Box<[(usize, usize)]>,
     slots: *const AtomicU64,
     /// a power of two
     cap: usize,
@@ -91,6 +92,7 @@ impl AtomicIndex {
             .map_err(|errno| ReserveError::CommitRefused { bytes, errno })?;
         let slots = region.start().cast::<AtomicU64>().as_ptr().cast_const();
         let index = Arc::new(AtomicIndex {
+            bounds: tiers(cap).collect(),
             slots,
             cap,
             all_slots,
@@ -128,7 +130,7 @@ impl AtomicIndex {
     #[inline]
     pub fn find(&self, hash: u64, visible: u32, mut is_it: impl FnMut(u32) -> bool) -> Option<u32> {
         let tag = tag_of(hash);
-        for (at, size) in tiers(self.cap).take(self.in_use.load(Ordering::Acquire)) {
+        for &(at, size) in &self.bounds[..self.in_use.load(Ordering::Acquire)] {
             let mask = size - 1;
             let mut i = (hash as usize) & mask;
             // the writer keeps each tier at most half full, so an empty slot always ends the run
