@@ -166,7 +166,7 @@ class Run:
 
     def load(self, files):
         ids, needs = {}, []
-        for path, name, rows, imports in self.pool.map(index, files):
+        for path, name, rows, imports in self.pool.map(index, files, chunksize=50):
             plain = re.fullmatch(r"(?i)(?!base\b|lib$)[\w'-]+(\.[\w'-]+)*", name)
             if not plain or name in self.modules:
                 fail(3, f"a draft may not have this module name: {name!r}")
@@ -277,7 +277,8 @@ class Run:
             (m.path, self.file(m.name), sorted(self.kids.get(m.name, ())), m.kept)
             for m in jobs
         ]
-        for m, starts in zip(jobs, self.pool.map(write, work), strict=True):
+        written = self.pool.map(write, work, chunksize=50)
+        for m, starts in zip(jobs, written, strict=True):
             m.starts = starts
 
     def antt(self, folder, command, *flags):
@@ -326,7 +327,8 @@ class Run:
         imports = {m: modules(x[0]) - {m} | kids[m] for m, x in found.items()}
         # A private module can't be imported from outside. It is checked with its parent.
         private = tuple(k + "." for ks in kids.values() for k in ks)
-        drafts = self.pool.map(named, [self.file(m) for m in self.modules])
+        drafts = [self.file(m) for m in self.modules]
+        drafts = self.pool.map(named, drafts, chunksize=50)
         roots = files if ALONE else modules(p for x in drafts for p in x[0])
         order, seen = [], set()
         for root in sorted({*roots, "Base.Choice"}):
