@@ -60,6 +60,12 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 
 ## Getting Started
 
+On Windows, clone inside WSL on the Linux filesystem to build Rattle. Git for Windows
+can check out the sources, but by default it writes symbolic links as text files.
+If you share a checkout with WSL, use `git clone -c core.symlinks=true` on a filesystem
+where you can create symlinks. Git keeps AnTT sources and project files at LF even
+with `core.autocrlf=true`.
+
 - To write Rattle programs, [build the compiler](rattle/README.md#building-from-source) and read [the guide](rattle/docs/GUIDE.md).
 - To learn AnTT, read [the primer](antt/docs/primer.md).
 - To work with an AI model, give it [the two skills](skills). They follow the Agent Skills format, so you can copy them into your tool's folder of skills.

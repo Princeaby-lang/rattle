@@ -1573,7 +1573,7 @@ fn override_edges(
     }
     for (i, local) in locals.iter().enumerate() {
         let Some(local) = local else { continue };
-        let Some(text) = read_override(&dir.join(module).join(format!("{local}.antt"))) else {
+        let Some(text) = read_override(&dir.join(module).join(override_filename(local))) else {
             continue;
         };
         let words = words_cited(&text);
@@ -1841,7 +1841,7 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
             && !em.overrides.as_ref().is_some_and(|dir| {
                 em.names
                     .get(&members[0])
-                    .is_some_and(|n| dir.join(module).join(format!("{}.antt", n.local)).is_file())
+                    .is_some_and(|n| dir.join(module).join(override_filename(&n.local)).is_file())
             })
             && let Some(plan) = unlift::plan_infinitary(em, &members[0], &locals)
         {
@@ -1862,7 +1862,7 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
             && members.iter().any(|q| {
                 em.names
                     .get(q)
-                    .is_some_and(|n| dir.join(module).join(format!("{}.antt", n.local)).is_file())
+                    .is_some_and(|n| dir.join(module).join(override_filename(&n.local)).is_file())
             })
         {
             let why = "a member of this cycle has a hand-written override".to_string();
@@ -2233,11 +2233,11 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
             if p.extension().is_some_and(|x| x == "antt")
                 && let Some(text) = read_override(&p)
             {
-                let stem = p
-                    .file_stem()
+                let filename = p
+                    .file_name()
                     .map(|s| s.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                override_text.insert(stem, text);
+                override_text.insert(filename, text);
             }
         }
     }
@@ -2270,7 +2270,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
         // (an override may replace a data declaration whole — a path constructor's boundary written
         // out by hand — and is then stale exactly when the generated parameters or sort change)
         if let Some(n) = em.names.get(q)
-            && let Some(text) = override_text.get(&n.local)
+            && let Some(text) = override_text.get(&override_filename(&n.local))
         {
             let theirs = sig_line(text, &n.local);
             let ours = sig_line(&generated.text, &n.local);
@@ -2304,8 +2304,8 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
                 continue;
             }
             eprintln!(
-                "agda2antt: STALE OVERRIDE overrides/{folder}/{}.antt — its signature line no longer matches the generated one; not applied\n  override:  {}\n  generated: {}",
-                n.local,
+                "agda2antt: STALE OVERRIDE overrides/{folder}/{} — its signature line no longer matches the generated one; not applied\n  override:  {}\n  generated: {}",
+                override_filename(&n.local),
                 theirs.unwrap_or_else(|| "(no signature line found)".into()),
                 ours.clone().unwrap_or_default()
             );
@@ -2672,6 +2672,21 @@ pub fn without_marks(line: &str) -> &str {
     line.strip_prefix("pub ").unwrap_or(line)
 }
 
+// we replace * since Windows does not allow it in a filename
+// if we keep % as it is then a* and a%2A give us the same file
+pub(crate) fn override_filename(name: &str) -> String {
+    let mut file = String::with_capacity(name.len() + 5);
+    for c in name.chars() {
+        match c {
+            '*' => file.push_str("%2A"),
+            '%' => file.push_str("%25"),
+            _ => file.push(c),
+        }
+    }
+    file.push_str(".antt");
+    file
+}
+
 fn read_override(file: &std::path::Path) -> Option<String> {
     std::fs::read_to_string(file)
         .ok()
@@ -2770,7 +2785,8 @@ fn spliced_override(module: &str, local: &str, text: &str) -> (String, Vec<Strin
         .collect::<Vec<_>>()
         .join("\n");
     let block = format!(
-        "-- OVERRIDE (hand-written: overrides/{module}/{local}.antt)\n{}",
+        "-- OVERRIDE (hand-written: overrides/{module}/{})\n{}",
+        override_filename(local),
         body.trim_end()
     );
     (block, imports)
@@ -4029,6 +4045,18 @@ f {x = x} =
 data D (a : A) : Type 0 where
   c : D a
 "
+        );
+    }
+
+    #[test]
+    fn override_filenames_distinguish_stars_from_literal_escapes() {
+        assert_eq!(
+            super::override_filename("pushout_iso*"),
+            "pushout_iso%2A.antt"
+        );
+        assert_eq!(
+            super::override_filename("pushout_iso%2A"),
+            "pushout_iso%252A.antt"
         );
     }
 

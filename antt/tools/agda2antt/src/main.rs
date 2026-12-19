@@ -1273,7 +1273,7 @@ fn emit(
     let overridden = |q: &syntax::QName| {
         let (path, last) = q.text.rsplit_once('.').unwrap_or(("", &q.text));
         let module = spellings.module(path.split("._").next().unwrap_or(path));
-        let file = format!("{}.antt", spellings.name_in(&module, last.into()));
+        let file = emit::override_filename(&spellings.name_in(&module, last.into()));
         overrides.join(module).join(file).is_file()
     };
     let passed = passed::apply(&mut lib, &overridden);
@@ -3005,6 +3005,31 @@ mod fixture_tests {
         assert!(!run("Above", "Scale-one") && !run("Woven.First", "a"));
         // a small module takes the form that its overrides have
         assert!(run("Above", "Few-a") && run("Above.Few", "a"));
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+
+    #[test]
+    fn override_for_escaped_name_is_found_and_reported_with_windows_safe_filename() {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/modules");
+        let scratch =
+            std::env::temp_dir().join(format!("agda2antt-escaped-override-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&scratch);
+        std::fs::create_dir_all(scratch.join("overrides/Above")).unwrap();
+        // step normally gives us two so we use one to check that we read the override
+        std::fs::write(scratch.join("SPELLINGS.tsv"), "step\tstep*\n").unwrap();
+        std::fs::write(
+            scratch.join("overrides/Above/step%2A.antt"),
+            "abbrev pub step* : ℕ\nstep* = one\n",
+        )
+        .unwrap();
+
+        let o = emitting(fixture.join("agda/modules.agda-lib"), &scratch);
+        let dumps = ["Above", "Woven"].map(|m| fixture.join(format!("dumps/{m}.dump")));
+        emit(&o, &read_libraries(&o).unwrap(), &dumps).unwrap();
+
+        let text = std::fs::read_to_string(scratch.join("src/Above.antt")).unwrap();
+        assert!(text.contains("overrides/Above/step%2A.antt"), "{text}");
+        assert!(text.contains("abbrev pub step* : ℕ\nstep* = one"), "{text}");
         let _ = std::fs::remove_dir_all(&scratch);
     }
 
