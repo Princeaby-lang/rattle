@@ -37,7 +37,9 @@ impl Location {
             let whole: &[u8] = &unpacked;
             let path = whole.split_at(1).1.split_at(unpacked[0] as usize).0;
             len = append(&mut bytes, len, path);
+            len = append(&mut bytes, len, b":");
             len = append_number(&mut bytes, len, (number >> 32) + 1);
+            len = append(&mut bytes, len, b":");
             len = append_number(&mut bytes, len, (number & 0xffff_ffff) + 1);
         }
         LocationText { bytes, len }
@@ -85,18 +87,45 @@ pub const fn abort_at(text: &str, location: &[u8]) -> !
     panics_only_if { ⊤ }
 {
     let mut buffer = [0; 1024];
-    let mut end = append(&mut buffer, 0, "panicked".as_bytes());
-    if location.len() == 0 {
-        end = append(&mut buffer, end, ": ".as_bytes());
-    } else {
-        end = append(&mut buffer, end, " at ".as_bytes());
-        end = append(&mut buffer, end, location);
-        end = append(&mut buffer, end, ":\n".as_bytes());
-    }
-    end = append(&mut buffer, end, text.as_bytes());
-    end = append(&mut buffer, end, "\n".as_bytes());
+    let end = start_message(&mut buffer, location);
+    let end = append(&mut buffer, end, text.as_bytes());
+    finish_message(&mut buffer, end)
+}
 
-    let whole: &[u8] = &buffer;
+#[cold]
+#[inline(never)]
+#[track_caller]
+pub(crate) const fn out_of_bounds(index: usize, len: usize) -> !
+    ensures { ⊥ }
+    panics_only_if { ⊤ }
+{
+    let mut buffer = [0; 1024];
+    let location = aborting_caller().text();
+    let end = start_message(&mut buffer, location.as_bytes());
+    let end = append(&mut buffer, end, b"index out of bounds: the len is ");
+    let end = append_number(&mut buffer, end, len as u64);
+    let end = append(&mut buffer, end, b" but the index is ");
+    let end = append_number(&mut buffer, end, index as u64);
+    finish_message(&mut buffer, end)
+}
+
+const fn start_message(buffer: &mut [u8], location: &[u8]) -> usize {
+    let end = append(buffer, 0, b"panicked");
+    if location.len() == 0 {
+        append(buffer, end, b": ")
+    } else {
+        let end = append(buffer, end, b" at ");
+        let end = append(buffer, end, location);
+        append(buffer, end, b":\n")
+    }
+}
+
+const fn finish_message(buffer: &mut [u8], end: usize) -> !
+    ensures { ⊥ }
+    panics_only_if { ⊤ }
+{
+    let end = append(buffer, end, b"\n");
+    let whole: &[u8] = buffer;
     if 0 < end && end <= whole.len() {
         report(whole.split_at(end).0);
     }
@@ -146,17 +175,17 @@ const fn bytes_of(file: &File) -> [u8; 256] {
     bytes
 }
 
-/// Appends a colon, and then the last ten digits.
+/// Appends the decimal representation of a number.
 const fn append_number(buffer: &mut [u8], end: usize, mut number: u64) -> usize {
-    let (mut digits, mut start) = ([b':'; 11], 11);
-    while start > 1 && (number > 0 || start == 11) {
+    let (mut digits, mut start) = ([0; 20], 20);
+    while start > 0 && (number > 0 || start == 20) {
         start -= 1;
         digits[start] = b'0' + (number % 10) as u8;
         number /= 10;
     }
 
     let all: &[u8] = &digits;
-    append(buffer, end, all.split_at(start - 1).1)
+    append(buffer, end, all.split_at(start).1)
 }
 
 /// Copies as much as fits, and gives the new end.

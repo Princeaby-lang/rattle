@@ -4,7 +4,7 @@
 
 # Runs each build of the program in each way that it panics.
 for program; do
-  for way in add borrow divide index key radix range remove sum unwrap within zero; do
+  for way in add borrow divide index key radix range remove sum unwrap within zero index_empty index_wide index_write; do
     "$program" $way 2>&1 | cat
   done 2> /dev/null | diff "$(dirname "$0")/messages.txt" - || exit
 done

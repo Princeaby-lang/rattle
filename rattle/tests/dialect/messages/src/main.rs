@@ -28,6 +28,12 @@ fn main() {
             0
         }
         "zero" => bytes.chunks_exact(0).len() as u8,
+        "index_empty" => Vec::<u8>::new()[0],
+        "index_wide" => bytes[usize::MAX],
+        "index_write" => {
+            bytes[2] = 7;
+            0
+        }
         _ => 0,
     };
     println!("{value}");
