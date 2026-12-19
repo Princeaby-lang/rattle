@@ -26,6 +26,8 @@ mod ahead;
 mod audit;
 mod block;
 mod call;
+// we keep the module name since only the filename con.rs is reserved on Windows
+#[path = "constructors.rs"]
 mod con;
 mod cube;
 mod cx;
