@@ -60,6 +60,7 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 
 ## Getting Started
 
+- With Nix on x86-64 Linux, run `nix build .` to bootstrap the compiler into `result/bin/rattle`, or `nix develop` to enter the development environment. See [the Nix instructions](rattle/README.md#building-with-nix) for requirements and commands.
 - To write Rattle programs, [build the compiler](rattle/README.md#building-from-source) and read [the guide](rattle/docs/GUIDE.md).
 - To learn AnTT, read [the primer](antt/docs/primer.md).
 - To work with an AI model, give it [the two skills](skills). They follow the Agent Skills format, so you can copy them into your tool's folder of skills.
