@@ -23,6 +23,7 @@
 #include <pthread.h>
 #include <sched.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,8 +48,12 @@ static char box[PATH_MAX], program[PATH_MAX];
 static int online, processors, first_group;
 static struct termios terminal;  // as the controlling terminal was at the start
 static struct rlimit noted[2];    // on data and address space, which would stop the stand-in
-static long persona;
+static pthread_mutex_t limits_lock = PTHREAD_MUTEX_INITIALIZER;
+static _Atomic long persona;
 enum { SET_ID = S_ISUID | S_ISGID };
+
+static void limits_lock_acquire(void) { pthread_mutex_lock(&limits_lock); }
+static void limits_lock_release(void) { pthread_mutex_unlock(&limits_lock); }
 
 // Landlock as of Linux 6.12, which older headers do not describe.
 struct ruleset {
@@ -121,7 +126,9 @@ void confine(const char *folder, const char *file, long stack, int net, int cpus
   limit.rlim_cur = MIN((rlim_t)stack, limit.rlim_max);
   must(setrlimit(RLIMIT_STACK, &limit) == 0, "stack limit");
   getrlimit(RLIMIT_DATA, &noted[0]), getrlimit(RLIMIT_AS, &noted[1]);
-  persona = syscall(SYS_personality, ~0u);
+  // Prevent a forked stand-in from inheriting limits_lock held by a sibling serve thread.
+  pthread_atfork(limits_lock_acquire, limits_lock_release, limits_lock_release);
+  atomic_store_explicit(&persona, syscall(SYS_personality, ~0u), memory_order_relaxed);
 
   uint64_t devices = IOCTL_DEV | LANDLOCK_ACCESS_FS_MAKE_CHAR | LANDLOCK_ACCESS_FS_MAKE_BLOCK;
   errno = ENOTSUP;
@@ -453,18 +460,22 @@ static long limits(int who, long resource, const struct rlimit *new, struct rlim
   if (new && (memory ? !own : resource == RLIMIT_NOFILE && new->rlim_cur < 2)) return -EPERM;
   if (!own || !memory)
     return perform(SYS_prlimit64, (long[6]){who, resource, (long)new, (long)old});
+  pthread_mutex_lock(&limits_lock);
   struct rlimit *now = &noted[resource == RLIMIT_AS];
-  if (new && new->rlim_cur > new->rlim_max) return -EINVAL;
-  if (new && new->rlim_max > now->rlim_max) return -EPERM;
-  if (old) *old = *now;
-  if (new) *now = *new;
-  return 0;
+  long result = 0;
+  if (new && new->rlim_cur > new->rlim_max) result = -EINVAL;
+  else if (new && new->rlim_max > now->rlim_max) result = -EPERM;
+  else {
+    if (old) *old = *now;
+    if (new) *now = *new;
+  }
+  pthread_mutex_unlock(&limits_lock);
+  return result;
 }
 
 static long impersonate(unsigned wanted) {
-  long old = persona;
-  if (wanted != ~0u) persona = wanted;
-  return old;
+  if (wanted == ~0u) return atomic_load_explicit(&persona, memory_order_relaxed);
+  return atomic_exchange_explicit(&persona, (long)wanted, memory_order_relaxed);
 }
 
 static long aim(int process, int thread, int number, const void *given) {
