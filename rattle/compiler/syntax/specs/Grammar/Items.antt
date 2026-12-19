@@ -21,7 +21,8 @@ from Rattle.syntax.specs.Notation use
     Rule, any_token, braced, flag, group, is, its_kind, just, list, maybe_token, optional, token,
     until, when, while, ◌<·◌, ◌>>=◌, ◌~◌, ◌·◌, ◌⇒◌, ◌∣◌
 from Rattle.syntax.types use
-    CloseBrace, CloseFragment, CloseParen, Identifier, Lifetime, OpenBlock, OpenBrace, OpenPath
+    As, Bang, CloseBrace, CloseFragment, CloseParen, ColonColon, Const, Gt, Identifier, Lifetime,
+    Lt, OpenBlock, OpenBrace, OpenParen, OpenPath, Pound, Shl, Shr
 from RattleLemmas.Text use codes
 from std.Bool use Bool, false, true
 from std.List use List, [], ◌∷◌
@@ -145,11 +146,28 @@ any_import =
 abbrev pub members : Rule (Ast (Sort.many Sort.item))
 members = λ inner. inner.members
 
+-- After `impl`, `<` may start either generics or a qualified path such as `<T as Trait>::Assoc`.
+abbrev pub at_impl_generics : Test
+at_impl_generics =
+    at Lt
+    and (second_is Lifetime
+        or second_is Const
+        or second_is Pound
+        or second_is Gt
+        or second_is Shr
+        or second_is Identifier
+          and non (third_is As
+              or third_is ColonColon
+              or third_is Lt
+              or third_is Shl
+              or third_is OpenParen
+              or third_is Bang))
+
 unfoldable pub impl : Rule (Ast Sort.declaration)
 impl =
     is Ast.impl_item
       ~ "impl"
-      · generics
+      · (when at_impl_generics generics ∣ is Ast.nil)
       · (when (next "!" or next "?") (is Some · its_kind) ∣ is None)
     >>= λ head.
         (when at_plain_path (

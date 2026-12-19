@@ -24,8 +24,8 @@ ghost {
 ghost { from Rattle.syntax.specs.Internal.Tasks use rank };
 ghost {
   from Rattle.syntax.specs.Internal.Tests use
-    at_asm, at_extern_crate, at_ghost_use, at_global_import, at_item, at_macro_item,
-    at_modifier_word, at_restriction
+    at_asm, at_extern_crate, at_ghost_use, at_global_import, at_impl_generics, at_item,
+    at_macro_item, at_modifier_word, at_restriction
 };
 
 use crate::error::Error;
@@ -477,13 +477,37 @@ fn trait_item<'src>(parser: &mut Parser<'src>, tasks: &mut Pending<ItemTask<'src
     item_list(parser, tasks);
 }
 
+/// After `impl`, `<` may start either generics or a qualified path such as `<T as Trait>::Assoc`.
+fn at_impl_generics(parser: &Parser<'_>) -> bool
+    ensures { result ≡ passes at_impl_generics parser.now }
+{
+    parser.at(Lt)
+        && (parser.second_is(Lifetime)
+            || parser.second_is(Const)
+            || parser.second_is(Pound)
+            || parser.second_is(Gt)
+            || parser.second_is(Shr)
+            || (parser.second_is(Identifier)
+                && !parser.third_is(As)
+                && !parser.third_is(ColonColon)
+                && !parser.third_is(Lt)
+                && !parser.third_is(Shl)
+                && !parser.third_is(OpenParen)
+                && !parser.third_is(Bang)))
+}
+
 fn impl_item<'src>(parser: &mut Parser<'src>, tasks: &mut Pending<ItemTask<'src>>)
     ensures plans { Opens impl_item 4 parser.old tasks.old parser.new tasks.new }
     ensures order { KeepsNested parser.old tasks.old parser.new tasks.new }
 {
     let start = parser.mark();
     parser.expect(Impl);
-    generic_list(parser);
+    if at_impl_generics(parser) {
+        generic_list(parser);
+    } else {
+        let generics = parser.mark();
+        parser.close(generics, Form::List);
+    }
     if parser.at(Bang) || parser.at(Question) {
         parser.keep()
     } else {
