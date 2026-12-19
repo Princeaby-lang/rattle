@@ -107,6 +107,9 @@ prove_lib --feature lib/a --feature lib/b --env lib/A=1 --env lib/B=2
 prove_app --env lib/B=2 --env lib/A=1 --feature lib/b --feature lib/a
 refused 'another value' 'made with another' prove_app --feature lib/a --feature lib/b --env lib/A=1 --env lib/B=3
 
+# A repeated `--env` whose last value is the recorded one means the same thing.
+prove_app --feature lib/a --feature lib/b --env lib/A=9 --env lib/B=2 --env lib/A=1 --env lib/B=2
+
 # A build that keeps the library current is trusted for both.
 prove_lib --feature lib/fast --untracked
 prove_app
