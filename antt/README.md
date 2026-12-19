@@ -64,6 +64,26 @@ cargo build --release -p antt -p antt-core
 
 Start with [the primer](docs/primer.md). See [the index](docs/README.md) for the rest of the documentation. [The standard library](lib/README.md) is in `lib/`, `editors/` has grammars for AnTT, and `antt lsp` provides a language server. Files ported from other projects are under `third_party/` and symlinked into the correct locations, so copy folders such as `lib/` with `cp -rL`.
 
+## Prebuilt checker
+
+To check someone else's proofs with the same checker that they used, build it with [`../rattle/bootstrap/antt.sh`](../rattle/bootstrap/antt.sh). It needs rustup and network access, but no C compiler. It builds `antt` and `antt-core` as static executables for x86-64 Linux, with the toolchain, lock file and allocator that stage 0 of [Rattle's bootstrap](../rattle/README.md#bootstrapping) uses, and it prints their SHA-256 sums. This takes about ten minutes on 16 cores and 6 GiB of memory, rather than the bootstrap's four to six hours. Where the checkout, Cargo's home or the toolchain lies does not change the executables, so two builds of one commit match byte for byte. The `antt` matches the one that `bootstrap.sh` builds when it is given no compiler.
+
+```sh
+../rattle/bootstrap/antt.sh       # writes ../rattle/build/cargo/release/{antt,antt-core,SHA256SUMS}
+export ANTT_CACHE_DIR=$(mktemp -d)
+../rattle/build/cargo/release/antt check lib
+../rattle/build/cargo/release/antt-core --show std.Nat.add_comm $ANTT_CACHE_DIR
+```
+
+The `antt` workflow in `.github/workflows` runs the same script. A tag `antt-v*` publishes the executables and `SHA256SUMS` as a release, and other runs keep them as an artifact. After `gh release download TAG --repo anthropics/rattle`, run `sha256sum --check SHA256SUMS`. That only shows that the download is what the workflow uploaded. To depend on a release no more than on your own machine, run the script at the tag's commit and compare its sums with the release's.
+
+A matching sum says where the checker came from, not that it is right:
+
+- The [trusted base](#trusted-base) is unchanged. In particular, you still trust the Rust toolchain that rustup downloads and the crates that `Cargo.lock` names.
+- These executables are not what `cargo build --release` gives. They use musl, and Rattle's allocator (`../rattle/bootstrap/image`) instead of `mimalloc`, which you then trust in its place. Two LLVM passes are turned off (`../rattle/bazel/rust.bzl`).
+- Cargo still reads its configuration files, such as `~/.cargo/config.toml`. A setting there that changes the build, such as a profile, changes the sums.
+- A check repeats someone else's only with a fresh cache, since antt trusts its cache. Rattle's [threat model](../rattle/docs/THREAT_MODEL.md) lists the other known holes, and it does not defend against hostile build files or an attacker on the build machine, which includes the machine that built a release.
+
 ## Trusted base
 
 This repository contains a fast AnTT kernel and a slow AnTT kernel, the latter of which was verified via [Aeneas](https://github.com/AeneasVerif/aeneas)[^5] (an interesting project would be to bootstrap, writing the fast AnTT kernel in Rattle). `antt check` trusts the fast kernel, the serializer and other code that pass terms to it, any cache from previous runs, any enabled native extensions, the third-party crates `libc`, `num-bigint`, and `mimalloc`, and the Rust toolchain. It also trusts that the elaborator and any plugins transform your source into the intended statement. As a final check for an important theorem, you can recheck it with a fresh cache and the slow kernel:
