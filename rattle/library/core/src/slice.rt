@@ -235,18 +235,8 @@ pub const fn check_bound(index: usize, len: usize)
     panics_only_if { len ≤ index }
 {
     if index >= len {
-        out_of_bounds();
+        crate::panicking::out_of_bounds(index, len);
     }
-}
-
-#[cold]
-#[inline(never)]
-#[track_caller]
-const fn out_of_bounds() -> !
-    ensures { ⊥ }
-    panics_only_if { ⊤ }
-{
-    crate::panicking::abort("index out of bounds")
 }
 
 /// `&slice[index]`
@@ -255,8 +245,9 @@ pub const fn checked_index<'a, T>(slice: &'a [T], index: usize) -> &'a T
     ensures { specs.slice.HasAt slice.now index result.now }
     panics_only_if { length slice.now ≤ index }
 {
-    if index >= slice.len() {
-        crate::panicking::abort("index out of bounds");
+    let len = slice.len();
+    if index >= len {
+        crate::panicking::out_of_bounds(index, len);
     }
     &slice[index]
 }
@@ -269,8 +260,9 @@ pub const fn checked_index_mut<'a, T>(slice: &'a mut [T], index: usize) -> &'a m
     ensures writes_back { slice.new ≡ specs.slice.set slice.old index result.new }
     panics_only_if { length slice.old ≤ index }
 {
-    if index >= slice.len() {
-        crate::panicking::abort("index out of bounds");
+    let len = slice.len();
+    if index >= len {
+        crate::panicking::out_of_bounds(index, len);
     }
     MutSlice::index_mut(slice, index)
 }
