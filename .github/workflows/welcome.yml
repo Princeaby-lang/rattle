@@ -1,0 +1,56 @@
+# Greets someone's first issue or pull request, so nobody waits in silence.
+# It never checks out or runs the contributor's code.
+#
+# Issues are greeted on the `issues` event. Pull requests from forks can't
+# be greeted on an event: `pull_request` gets a read-only token there, and
+# GitHub blocks `pull_request_target` on public repositories by default.
+# So a scheduled job looks at open PRs instead, reading only their metadata.
+name: welcome
+
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: welcome-${{ github.event_name }}
+
+jobs:
+  issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
+            Thanks for opening your first issue in Open Rattles, and welcome! A maintainer will reply soon.
+            If you'd like to fix it yourself, [CONTRIBUTING.md](https://github.com/openrattles/rattle/blob/main/CONTRIBUTING.md) explains how, and [good first issues](https://github.com/openrattles/rattle/labels/good%20first%20issue) are a fine place to start.
+
+  pull-request:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Greet first-time pull requests not yet greeted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mark='<!-- open-rattles-welcome -->'
+          body="$mark
+          Thanks for your first pull request to Open Rattles, and welcome! A maintainer will review it soon.
+          For a first contribution, GitHub waits for a maintainer to approve the CI run; we'll do that shortly.
+          Please check that the PR template is filled in, including the note on whether an AI agent helped. That's welcome here; we just ask you to say so. See [CONTRIBUTING.md](https://github.com/openrattles/rattle/blob/main/CONTRIBUTING.md)."
+          gh api "repos/$GH_REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.author_association == "FIRST_TIME_CONTRIBUTOR" or .author_association == "FIRST_TIMER") | .number' |
+          while read -r pr; do
+            if gh pr view "$pr" --json comments --jq '.comments[].body' | grep -qF "$mark"; then continue; fi
+            gh pr comment "$pr" --body "$body"
+          done
