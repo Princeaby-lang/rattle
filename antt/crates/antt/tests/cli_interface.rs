@@ -612,6 +612,31 @@ fn no_file_is_written_through_a_link() {
     assert_eq!(std::fs::read(room.0.join("kept")).expect("there"), b"mine");
 }
 
+/// A file that antt did not write, in either place, is left as it was, and nothing is written. Its own interface and record are replaced.
+#[test]
+fn no_interface_is_written_over_a_file_that_antt_did_not_write() {
+    let room = Room::new("not-written-by-antt");
+    room.library("q", "q", &[], UNIT);
+    for (file, other) in [("q.iantt", "q.iantt.record"), ("q.iantt.record", "q.iantt")] {
+        for text in ["mine", r#"{"a": 1}"#] {
+            room.write(file, text);
+            room.is(
+                &["interface", "q", "q.iantt"],
+                2,
+                "so nothing is written over it",
+            );
+            assert_eq!(
+                std::fs::read(room.0.join(file)).expect("there"),
+                text.as_bytes()
+            );
+            assert!(!room.0.join(other).exists(), "{other} was written");
+        }
+        std::fs::remove_file(room.0.join(file)).expect("removed");
+    }
+    room.step("q", "q", &[], UNIT);
+    room.step("q", "q", &[], UNIT);
+}
+
 #[test]
 fn an_interface_is_the_same_over_a_cache() {
     let room = Room::new("warm");
