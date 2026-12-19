@@ -274,7 +274,19 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     );
     features.sort();
     features.dedup();
-    variables.sort_by(|a, b| a.0.cmp(&b.0));
+
+    // The last value for a name is the one that counts, as `Configuration::variable`
+    // says. Keep only it, so the checksum doesn't depend on the order or the number
+    // of the `--env` words that were given.
+    let mut effective: Vec<(String, String)> = Vec::new();
+    for (name, value) in variables {
+        if let Some(slot) = effective.iter_mut().find(|it| it.0 == name) {
+            slot.1 = value;
+        } else {
+            effective.push((name, value));
+        }
+    }
+    effective.sort_by(|a, b| a.0.cmp(&b.0));
 
     let mut words = format!("{}", arguments.has_debug_assertions(krate));
     for name in &features {
@@ -283,7 +295,7 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     if let Some(year) = arguments.edition_of(krate) {
         words.push_str(&format!("\0--edition {year}"));
     }
-    for (name, value) in &variables {
+    for (name, value) in &effective {
         words.push_str(&format!("\0--env {name}={value}"));
     }
     checksum(words.as_bytes())
