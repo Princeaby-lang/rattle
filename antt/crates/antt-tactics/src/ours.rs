@@ -8,6 +8,7 @@ pub(crate) mod fields;
 pub(crate) mod iff;
 pub(crate) mod int;
 pub(crate) mod linear;
+pub(crate) mod roles;
 pub(crate) mod rules;
 
 pub(crate) mod assumption;
