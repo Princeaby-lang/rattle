@@ -4,7 +4,7 @@
 //! The request loop and the open-document store.
 
 use crate::framing::{read_message, write_message};
-use crate::position::LineIndex;
+use crate::position::{LineIndex, LineStarts};
 use antt_ide::{Analysis, DefSite, FrontEnd, ReadFile, Severity, TokenKind};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -32,6 +32,7 @@ enum Cause {
 /// One open document: the editor's text and what the front end made of it.
 struct Document {
     text: String,
+    starts: LineStarts,
     analysis: Option<Box<dyn Analysis>>,
     /// The analysis that was made for the last hover or jump which `analysis` could not answer.
     asked: Option<Box<dyn Analysis>>,
@@ -327,10 +328,11 @@ impl<'f> Server<'f> {
         let analysis = front_end.map(|f| analyzed(*f, (&path, &text), near, last));
         // no changed files to report yet: one written while the analysis ran is found by a later
         // check (`stale_imports`)
+        let starts = LineStarts::new(&text);
         let out = match &analysis {
             Some(a) => vec![publish_diagnostics(
                 uri,
-                diagnostics_json(uri, &text, a.as_ref(), &[]),
+                diagnostics_json(uri, &text, &starts, a.as_ref(), &[]),
             )],
             None => Vec::new(),
         };
@@ -338,6 +340,7 @@ impl<'f> Server<'f> {
             uri.to_owned(),
             Document {
                 text,
+                starts,
                 analysis,
                 asked: None,
                 said_changed: Vec::new(),
@@ -369,7 +372,7 @@ impl<'f> Server<'f> {
             if paths != doc.said_changed {
                 out.push(publish_diagnostics(
                     uri,
-                    diagnostics_json(uri, &doc.text, a.as_ref(), &changed),
+                    diagnostics_json(uri, &doc.text, &doc.starts, a.as_ref(), &changed),
                 ));
                 doc.said_changed = paths;
             }
@@ -430,7 +433,7 @@ impl<'f> Server<'f> {
     fn offset(doc: &Document, params: &Value) -> Result<u32, RpcError> {
         let p = &params["position"];
         match (p["line"].as_u64(), p["character"].as_u64()) {
-            (Some(l), Some(c)) => Ok(LineIndex::new(&doc.text).offset(l as u32, c as u32) as u32),
+            (Some(l), Some(c)) => Ok(LineIndex::with_starts(&doc.text, &doc.starts).offset(l as u32, c as u32) as u32),
             _ => Err((INVALID_PARAMS, "missing position".to_owned())),
         }
     }
@@ -446,7 +449,7 @@ impl<'f> Server<'f> {
             Err((INVALID_REQUEST, _)) => return Ok(json!({"data": []})),
             Err(e) => return Err(e),
         };
-        let idx = LineIndex::new(&doc.text);
+        let idx = LineIndex::with_starts(&doc.text, &doc.starts);
         let text = doc.text.as_str();
         let mut data: Vec<u32> = Vec::new();
         let (mut prev_line, mut prev_col) = (0u32, 0u32);
@@ -508,7 +511,7 @@ impl<'f> Server<'f> {
         let Some(h) = analysis.hover(offset) else {
             return Ok(Value::Null);
         };
-        let idx = LineIndex::new(&doc.text);
+        let idx = LineIndex::with_starts(&doc.text, &doc.starts);
         let (declared, instantiated) = h.shown();
         let mut md = format!("```antt\n{declared}\n```");
         if let Some(inst) = &instantiated {
@@ -535,7 +538,7 @@ impl<'f> Server<'f> {
             .expect("checked by doc()");
         // Location[]: one per candidate site (an overloaded constructor has several until the
         // elaborator picks one); null when there is none
-        let idx = LineIndex::new(&doc.text);
+        let idx = LineIndex::with_starts(&doc.text, &doc.starts);
         let locations: Vec<Value> = (analysis.definition(offset).into_iter())
             .filter_map(|site| match site {
                 DefSite::ThisFile(span) => Some(
@@ -586,7 +589,7 @@ impl<'f> Server<'f> {
             None => Value::Null,
             Some(out) if out == doc.text => json!([]),
             Some(out) => {
-                let idx = LineIndex::new(&doc.text);
+                let idx = LineIndex::with_starts(&doc.text, &doc.starts);
                 json!([{"range": idx.range_json(0, doc.text.len()), "newText": out}])
             }
         })
@@ -600,10 +603,11 @@ impl<'f> Server<'f> {
 fn diagnostics_json(
     uri: &str,
     text: &str,
+    starts: &LineStarts,
     analysis: &dyn Analysis,
     changed: &[ReadFile],
 ) -> Vec<Value> {
-    let idx = LineIndex::new(text);
+    let idx = LineIndex::with_starts(text, starts);
     let mut diags: Vec<Value> = analysis
         .diagnostics()
         .into_iter()
