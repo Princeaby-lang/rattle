@@ -61,6 +61,32 @@ Bootstrapping the compiler takes four to six hours on 12 cores with 32 GiB of me
 
 This builds AnTT with Cargo, uses AnTT to build a first compiler, and then rebuilds the compiler with itself four times, checking that the last two builds match byte for byte. The result is in `build/rattle`. A healthy run can be silent for an hour, and it prints a harmless note that some functions aren't compiled. After editing the compiler or the logic, run `./bootstrap.sh build/rattle` to rebuild from your existing compiler in about 45 minutes.
 
+### Building with Nix
+
+From the repository root, on x86-64 Linux with AVX2:
+
+```sh
+nix build .
+./result/bin/rattle --help
+nix develop
+```
+
+Enable Nix's `nix-command` and `flakes` experimental features if needed. Nix pins the build inputs in `flake.lock`, uses the Rust nightly in `antt/rust-toolchain.toml` with its musl target, and fetches Cargo dependencies before building offline. The build runs the full bootstrap, including the final stage comparison, and still requires about 32 GiB of memory and four to six hours. Use `nix build . --cores 12` to limit Cargo jobs and CPU-count-based bootstrap parallelism on a suitably sized machine.
+
+The default package retains the bootstrap's memory-based limit on AnTT workers. On a machine with enough RAM, or dynamically managed memory, `nix build .#rattle-parallel --cores 20` explicitly overrides that initial estimate with 20 workers. Each AnTT worker can need 4 GiB, and failed batches still retry with fewer workers and more memory. These are job limits, not a promise to use every core: crate dependencies, Rust's release optimizations, and dependency-ordered bootstrap phases can leave slots idle.
+
+The development shell includes that Rust toolchain, rustfmt, Clippy, rust-analyzer, the Bazel version in `rattle/.bazelversion`, GCC, Make, Python, Git, ripgrep, GDB, strace, ShellCheck, and nixfmt. Entering it does not build Rattle, but the first run may build the pinned Bazel from source. To use the Nix-built compiler with the checkout's Bazel rules:
+
+```sh
+nix build .
+install -Dm755 result/bin/rattle rattle/build/rattle
+nix develop
+cd rattle
+bazel build //:bootstrapped
+```
+
+No `rustup target add` is needed in this shell. Use the existing Bazel and Cargo commands for development and tests; those commands may fetch their own inputs. The checkout's bootstrap and Bazel test scripts require `/bin/bash`; the Nix package patches shebangs inside its build sandbox. The Nix package installs the standalone compiler and its notices under `share/doc/rattle/notices`; the source checkout is still needed for the libraries, proofs, examples, and Bazel rules.
+
 ## Testing
 
 The tests run unverified programs, so we recommend running them in a sandbox. These take about 90 and 45 minutes on 12 cores, and you should allow 32 GiB of memory and 100 GB of disk.
