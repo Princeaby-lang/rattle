@@ -87,7 +87,7 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 - **More targets**: How should library crates be proven across multiple target architectures and operating systems? We currently only support x86-64 Linux with no glibc.
 - **Scaling verification**: Rattle currently verifies a single userspace Linux process. How can it scale up to theorems for large distributed systems?
 - **Incremental adoption**: How can we make it easy to incrementally adopt Rattle within an existing Rust crate graph as well as from other language ecosystems, like JavaScript, the JVM, and .NET?
-- **Toolchain and package management**: Rattle currently assumes a monorepo-like setup driven by Bazel and doesn't provide any package registry.
+- **Toolchain and package management**: Rattle currently assumes a monorepo-like setup driven by Bazel and doesn't provide any package registry. [rattlebell](https://rattlebell.com) is a community-built package manager and registry for Rattle, currently in alpha and not affiliated with Anthropic.
 
 ## Acknowledgments
 
