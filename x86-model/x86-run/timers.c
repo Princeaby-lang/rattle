@@ -10,16 +10,23 @@
 #include <time.h>
 #include <unistd.h>
 
-// Linux numbers the timers of a process in order.
+// The guest's live timers. Linux numbers the timers of a process in order and does not reuse a
+// number, so they are kept by number and not at it.
 static struct timer {
-  int signal, thread, overrun;
+  int id, signal, thread, overrun;
 } *timers;
-static unsigned count;
+static unsigned count, room;
 static int withdrawn = -1;
+
+static struct timer *timer(long id) {
+  for (unsigned k = 0; k < count; k++)
+    if (timers[k].id == id) return &timers[k];
+  return NULL;
+}
 
 // Every timer sends the runner a signal that is harmless to it.
 static long create(int clock, const struct sigevent *given, int *answer) {
-  struct timer asked = {SIGALRM, 0, 0};
+  struct timer asked = {0, SIGALRM, 0, 0};
   struct sigevent event = given ? *given : (struct sigevent){0};
   unsigned id;
   if (answer == NULL) return -EFAULT;
@@ -32,26 +39,31 @@ static long create(int clock, const struct sigevent *given, int *answer) {
   }
   if (clock < 0) clock |= ~7;  // it names a process or thread, taken to be the caller
   if (syscall(SYS_timer_create, clock, given ? &event : NULL, &id) != 0) return -errno;
-  if (count <= id) timers = realloc(timers, (count = id + 1) * sizeof *timers);
+  if (count == room) timers = realloc(timers, (room = room ? 2 * room : 4) * sizeof *timers);
   must(timers != NULL, "realloc");
-  timers[*answer = id] = asked;
+  asked.id = *answer = id;
+  timers[count++] = asked;
   return 0;
 }
 
 int keep_time(long number, const long *a, long *result) {
+  struct timer *found;
   switch (number) {
   case BECOME:
-    for (unsigned id = 0; id < count; id++) syscall(SYS_timer_delete, id), timers[id].signal = 0;
+    for (unsigned k = 0; k < count; k++) syscall(SYS_timer_delete, timers[k].id);
+    count = 0;
     return 0;
   case SYS_timer_create:
     *result = create(a[0], (struct sigevent *)a[1], (int *)a[2]);
     return 1;
   case SYS_timer_getoverrun:
-    *result = perform(number, a) < 0 ? -EINVAL : timers[a[0]].overrun;
+    *result = perform(number, a) < 0 || timer(a[0]) == NULL ? -EINVAL : timer(a[0])->overrun;
     return 1;
   case SYS_timer_settime:
   case SYS_timer_delete:
-    if ((*result = perform(number, a)) == 0) timers[withdrawn = a[0]].overrun = 0;
+    if ((*result = perform(number, a)) != 0 || (found = timer(withdrawn = a[0])) == NULL) return 1;
+    found->overrun = 0;
+    if (number == SYS_timer_delete) *found = timers[--count];
     return 1;
   case SYS_timer_gettime:
   case SYS_alarm:
@@ -64,10 +76,11 @@ int keep_time(long number, const long *a, long *result) {
 }
 
 int describe_timer(siginfo_t *found) {
-  if ((unsigned)found->si_timerid >= count) return 0;
-  found->si_signo = timers[found->si_timerid].signal;
-  ((long *)found)[15] = timers[found->si_timerid].thread;
-  return found->si_signo != 0;  // not for the next program
+  struct timer *it = timer(found->si_timerid);
+  if (it == NULL) return 0;  // deleted, or not of this program
+  found->si_signo = it->signal;
+  ((long *)found)[15] = it->thread;
+  return 1;
 }
 
 int withdrawn_timer(siginfo_t *found) {
@@ -78,6 +91,7 @@ int withdrawn_timer(siginfo_t *found) {
   return 1;
 }
 
-void note_overrun(unsigned timer, int overrun) {
-  if (timer < count) timers[timer].overrun = overrun;
+void note_overrun(unsigned id, int overrun) {
+  struct timer *it = timer(id);
+  if (it != NULL) it->overrun = overrun;
 }
