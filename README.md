@@ -61,7 +61,7 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 ## Getting Started
 
 - To write Rattle programs, [build the compiler](rattle/README.md#building-from-source) and read [the guide](rattle/docs/GUIDE.md).
-- Not on x86-64 Linux? [`playground/`](playground/README.md) has a dev container that builds and runs Rattle under Docker, Rosetta included, with two sample programs.
+- Not on x86-64 Linux? [`container-quickstart/`](container-quickstart/README.md) has a dev container that builds and runs Rattle under Docker, Rosetta included, with two sample programs.
 - To learn AnTT, read [the primer](antt/docs/primer.md).
 - To work with an AI model, give it [the two skills](skills). They follow the Agent Skills format, so you can copy them into your tool's folder of skills.
 - To run binaries on the x86 processor model, follow [its build instructions](x86-model/README.md#building) and look at [the demo applications](x86-model/x86-examples/README.md).

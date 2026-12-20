@@ -1,4 +1,4 @@
-# Rattle playground
+# Rattle Container Quickstart
 
 A ready-made dev container for trying Rattle on machines that aren't x86-64 Linux, such as Apple Silicon Macs, Intel Macs and Windows (Docker Desktop). It has two sample programs. The container builds Rattle at commit `3237c14` ("Initial release", 17 Dec 2026).
 
@@ -16,7 +16,7 @@ Rattle only supports **x86-64 Linux with AVX2**. Its compiler is itself an x86-6
 
 ## Getting started
 
-1. Open this `playground/` folder (not the repo root) in VS Code and choose **Reopen in Container**. Creating the container clones Rattle at the pinned commit into the `rattle-toolchain` volume (about 1 GB).
+1. Open this `container-quickstart/` folder (not the repo root) in VS Code and choose **Reopen in Container**. Creating the container clones Rattle at the pinned commit into the `rattle-toolchain` volume (about 1 GB).
 2. Build the compiler once, in the container's terminal:
 
    ```sh
