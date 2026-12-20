@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Opt-in Linux child processes. This crate crosses an unproved libc boundary.
+#![dialect(Rust)]
+
+mod lifecycle;
+use lifecycle::WaitEvent;
+
+unsafe extern "C" {
+    fn rt_child_spawn(data: &[u8], pidfd: &mut i32) -> i32;
+    fn rt_child_wait(pid: i32, poll: i32) -> i32;
+    fn rt_child_stop(pid: i32, fd: &mut i32, force: i32) -> i32;
+    fn rt_child_release(fd: i32);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ExitStatus {
+    Exited(u8),
+    Signaled(u8),
+}
+
+impl ExitStatus {
+    pub fn success(&self) -> bool {
+        match *self {
+            ExitStatus::Exited(0) => true,
+            _ => false,
+        }
+    }
+}
+
+/// Uses a literal absolute path, empty environment, inherited standard streams
+/// and the current working directory. Errors are positive Linux errno values.
+pub struct Command {
+    data: Vec<u8>,
+    error: i32,
+}
+
+impl Command {
+    pub fn new(program: &str) -> Command {
+        let mut command = Command { data: Vec::new(), error: 0 };
+        if !program.starts_with("/") { command.error = 22; }
+        command.arg(program);
+        command
+    }
+
+    pub fn arg(&mut self, value: &str) -> &mut Self {
+        if self.error != 0 { return self; }
+        for &byte in value.as_bytes() {
+            if byte == 0 { self.error = 22; return self; }
+            self.data.push(byte);
+        }
+        self.data.push(0);
+        self
+    }
+
+    pub fn spawn(&self) -> Result<Child, i32> {
+        if self.error != 0 { return Err(self.error); }
+        let mut fd = -1;
+        // All strings are terminated and the borrowed buffer lives through spawn.
+        let pid = unsafe { rt_child_spawn(&self.data, &mut fd) };
+        let error = lifecycle::spawn_errno(pid);
+        if error != 0 {
+            // A conforming failed spawn leaves fd at -1.
+            if fd >= 0 { unsafe { rt_child_release(fd); } }
+            return Err(error);
+        }
+        Ok(Child { pid, fd, status: None, lost: false })
+    }
+
+    pub fn status(&self) -> Result<ExitStatus, i32> {
+        let mut child = self.spawn()?;
+        child.wait()
+    }
+}
+
+/// Owns the only wait handle. Always wait before dropping a running child.
+pub struct Child {
+    pid: i32,
+    fd: i32,
+    status: Option<ExitStatus>,
+    lost: bool,
+}
+
+impl Child {
+    pub fn id(&self) -> i32 { self.pid }
+
+    fn lose_ownership(&mut self) {
+        let fd = lifecycle::lose_ownership(&mut self.lost, &mut self.fd);
+        unsafe { rt_child_release(fd); }
+    }
+
+    fn observe(&mut self, poll: i32) -> Result<Option<ExitStatus>, i32> {
+        // ECHILD permanently ends this handle's authority. Never try waitpid
+        // again on its numeric PID, which the kernel can subsequently reuse.
+        let gate = lifecycle::observation_gate(self.lost, self.status.is_some());
+        if gate == 2 { return Err(10); }
+        if gate == 1 { return Ok(self.status); }
+        let value = unsafe { rt_child_wait(self.pid, poll) };
+        self.status = Some(match lifecycle::decode_wait(value) {
+            WaitEvent::Invalid => {
+                // A malformed completion may already have reaped the child.
+                // Never use this PID again.
+                self.lose_ownership();
+                return Err(5);
+            }
+            WaitEvent::Failed(error) => {
+                if error == 10 { self.lose_ownership(); }
+                return Err(error);
+            }
+            WaitEvent::Running => return Ok(None),
+            WaitEvent::Exited(code) => ExitStatus::Exited(code),
+            WaitEvent::Signaled(signal) => ExitStatus::Signaled(signal),
+        });
+        let fd = lifecycle::take_fd(&mut self.fd);
+        unsafe { rt_child_release(fd); }
+        Ok(self.status)
+    }
+
+    pub fn wait(&mut self) -> Result<ExitStatus, i32> {
+        match self.observe(0)? {
+            Some(status) => Ok(status),
+            None => Err(5),
+        }
+    }
+
+    pub fn try_wait(&mut self) -> Result<Option<ExitStatus>, i32> {
+        self.observe(1)
+    }
+
+    fn signal(&mut self, force: i32) -> Result<(), i32> {
+        if self.try_wait()?.is_some() { return Ok(()); }
+        let raw = unsafe { rt_child_stop(self.pid, &mut self.fd, force) };
+        let err = lifecycle::stop_errno(raw);
+        if err == 10 { self.lose_ownership(); }
+        if err == 0 { Ok(()) } else { Err(err) }
+    }
+
+    pub fn terminate(&mut self) -> Result<(), i32> { self.signal(0) }
+    pub fn kill(&mut self) -> Result<(), i32> { self.signal(1) }
+}
+
+impl Drop for Child {
+    fn drop(&mut self) {
+        if self.status.is_none() {
+            let _ = self.try_wait();
+        }
+        let fd = lifecycle::take_fd(&mut self.fd);
+        unsafe { rt_child_release(fd); }
+    }
+}
