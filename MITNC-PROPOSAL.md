@@ -12,6 +12,6 @@ MITNC excludes Anthropic itself. For an Anthropic project, that raises an immedi
 
 MITNC 排除了 Anthropic 本身。对 Anthropic 的项目来说，首先要回答一个问题：下一版由谁维护？采用前应评估这一冲突，以及项目将不再符合开源定义的影响。
 
-This proposal changes no license. The existing [LICENSE](LICENSE), [NOTICE](NOTICE), and third-party terms remain in place.
+[MITNC](LICENSE) applies to this proposal and the fork's original access policy. Upstream Rattle code retains its [Apache 2.0 license](LICENSE-APACHE). [NOTICE](NOTICE) and third-party terms remain unchanged.
 
-本提案不变更任何授权。现有 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和第三方条款保持不变。
+[MITNC](LICENSE) 适用于本提案和本分支新增的访问政策。上游 Rattle 代码保留 [Apache 2.0 许可证](LICENSE-APACHE)，[NOTICE](NOTICE) 和第三方条款保持不变。
