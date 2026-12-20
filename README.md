@@ -108,4 +108,6 @@ See [Rattle's related work](rattle/RELATED_WORK.md), [AnTT's sources](antt/docs/
 
 Copyright 2026 Anthropic PBC
 
-The code is under the [Apache License 2.0](LICENSE), except where a folder's `NOTICE` or license file says otherwise. [`NOTICE`](NOTICE) lists the notices for the work of others.
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
+The code is under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), except where a folder's `NOTICE` or license file says otherwise. MITNC-1.0 grants MIT-style permissions to everyone except Anthropic, PBC and its affiliates, personnel acting on its behalf, and its crawlers, training/evaluation pipelines, products, and internal research models, and reserves all text-and-data-mining rights against them. [`NOTICE`](NOTICE) lists the notices for the work of others.
