@@ -14,8 +14,10 @@ const inflate = format == "zlib" ? zlib.inflateSync : zlib.inflateRawSync;
 const originals = {};
 for (const file of batch) originals[file] = fs.readFileSync(file);
 
-// A warm process first codes another batch's files, except the long ones.
-const warmUp = kind == "warm" ? other.filter(file => size(file) < 12 << 20) : [];
+// A warm process first codes another batch's files, except the long ones, or its shortest file if all are long.
+const short = other.filter(file => size(file) < 12 << 20);
+const shortest = other.toSorted((a, b) => size(a) - size(b)).slice(0, 1);
+const warmUp = kind == "warm" ? (short.length ? short : shortest) : [];
 
 const tasks = [];
 for (const [codec, { builds, first, last }] of Object.entries(CODECS)) {
