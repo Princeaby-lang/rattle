@@ -786,10 +786,27 @@ pub fn token_type_name(k: TokenKind) -> &'static str {
     }
 }
 
-/// `file:///a/b%20c.antt` → `/a/b c.antt`; anything else is returned unchanged (the front end
-/// only looks at the extension).
+/// Decode local file URIs with an absent, empty or localhost authority.
+/// Leave other URIs unchanged.
 pub fn uri_to_path(uri: &str) -> String {
-    let Some(rest) = uri.strip_prefix("file://") else {
+    let Some((scheme, rest)) = uri.split_once(':') else {
+        return uri.to_owned();
+    };
+    if !scheme.eq_ignore_ascii_case("file") {
+        return uri.to_owned();
+    }
+    let rest = if let Some(authority_and_path) = rest.strip_prefix("//") {
+        let Some(i) = authority_and_path.find('/') else {
+            return uri.to_owned();
+        };
+        let (host, path) = authority_and_path.split_at(i);
+        if !host.is_empty() && !host.eq_ignore_ascii_case("localhost") {
+            return uri.to_owned();
+        }
+        path
+    } else if rest.starts_with('/') {
+        rest
+    } else {
         return uri.to_owned();
     };
     let bytes = rest.as_bytes();
