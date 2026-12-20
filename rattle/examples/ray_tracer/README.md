@@ -11,6 +11,17 @@ The `demo` binary is a driver with no contract around the verified renderer; [`c
 
 ![The room scene](room.jpg)
 
+For a quick check of [#284](https://github.com/anthropics/rattle/issues/284), try two identical balls at different positions. Each hangs from its own thread. One CPU core is enough for both. Use `testes+` for a third ball.
+
+```sh
+bazel-bin/examples/ray_tracer/demo/demo plain testes 384 216 > pair.ppm
+bazel-bin/examples/ray_tracer/demo/demo plain testes+ 384 216 > trio.ppm
+```
+
+| `testes` | `testes+` |
+| --- | --- |
+| ![Two gold balls](testes.jpg) | ![Three gold balls](testes-plus.jpg) |
+
 ## The Top-Level Theorems
 
 Defining correctness of a ray-tracer requires defining a mathematical model of what a [`Scene`](optics/src/lib.rt) (a collection of spheres and boxes, along with a sun, a sky and a camera) looks like. To this end, we structure the verification in three layers:
@@ -194,7 +205,7 @@ The rendering equation does not have a unique solution for every scene, so provi
 2. Shapes that share an exposed face must have the same material, as a ray hits both at once and could take the color of either.
 3. The camera must be outside of every shape, and both the view and the sun must have non-zero area.
 
-While we introduced these conditions to complete the proof, the second rules out *z-fighting* between coincident faces, a familiar bug in graphics programs. Checking the conditions then surfaced several (very minor) bugs in our own demo scenes! For example, `town` contained 64 places where differently colored shapes shared a sliver of a face, and `hall` contained 675 shapes that reflected all of the light in a color channel. We fixed these bugs and developed a conservative [checker](ordinary/src/lib.rt) that is proven to only accept scenes that satisfy the conditions. The demo runs this checker before rendering, and all five of our scenes now pass it.
+While we introduced these conditions to complete the proof, the second rules out *z-fighting* between coincident faces, a familiar bug in graphics programs. Checking the conditions then surfaced several (very minor) bugs in our own demo scenes! For example, `town` contained 64 places where differently colored shapes shared a sliver of a face, and `hall` contained 675 shapes that reflected all of the light in a color channel. We fixed these bugs and developed a conservative [checker](ordinary/src/lib.rt) that is proven to only accept scenes that satisfy the conditions. The demo runs this checker before rendering, and all five benchmark scenes now pass it.
 
 ## From the Specification to the Implementations
 
