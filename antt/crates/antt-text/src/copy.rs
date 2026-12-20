@@ -7345,10 +7345,8 @@ impl Walk<'_, '_> {
         }
         let l = short.as_ref().unwrap_or(l);
         l.show_with(&|a| match self.of.level_names.get(a.0 as usize) {
-            Some(n) => match self.of.names {
-                Some(write) if !self.of.levels_written => write(n).into_owned(),
-                _ => n.to_string(),
-            },
+            Some(n) if self.of.levels_written => n.to_string(),
+            Some(n) => self.of.names.unwrap_or(crate::print::as_it_is)(n).into_owned(),
             None => match self.of.spare_levels {
                 Some(name) => name(a.0 - self.of.level_names.len() as u32),
                 None => format!("α{}", a.0),
