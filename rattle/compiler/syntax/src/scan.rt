@@ -132,10 +132,7 @@ fn may_be_raw(kind: TokenKind) -> bool
     ensures { result ≡ may_be_raw kind }
 {
     use TokenKind::*;
-    !matches!(
-        kind,
-        Identifier | Underscore | Crate | SelfType | SelfValue | Super | Ensures | Ghost | Requires
-    )
+    !matches!(kind, Underscore | Crate | SelfType | SelfValue | Super)
 }
 
 /// A number's digits, fraction and exponent, and then the rest of its last word.
@@ -195,6 +192,9 @@ fn quoted(text: &[u8]) -> (TokenKind, usize)
             Some(index) => (TokenKind::Quoted, index + 1),
             None => (TokenKind::Unknown, 1),
         };
+    }
+    if first == b'r' && starts_raw_name(&text[1..]) {
+        return (TokenKind::Lifetime, word_end(text, 3));
     }
     if is_word(first) {
         (TokenKind::Lifetime, word_end(text, 1))

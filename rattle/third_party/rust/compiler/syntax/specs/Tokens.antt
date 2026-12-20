@@ -193,6 +193,26 @@ number_len text =
     else if starts_signed_exponent text end then word_end text (end + 2)
     else word_end text end
 
+-- Raw names, such as `r#type` or `r#foo`
+
+-- Per Rust 2021, `r#` may precede any word except `_`, `crate`, `Self`, `self`, and `super`.
+unfoldable pub may_be_raw : TokenKind → Bool
+may_be_raw Underscore = false
+may_be_raw Crate = false
+may_be_raw SelfType = false
+may_be_raw SelfValue = false
+may_be_raw Super = false
+may_be_raw _ = true
+
+abbrev pub has_raw_prefix : Text → Bool
+has_raw_prefix text =
+    get_or_zero text 0 == b'r' && get_or_zero text 1 == b'#' && is_word_byte (get_or_zero text 2)
+
+unfoldable pub starts_raw_name : Text → Bool
+starts_raw_name text =
+    let kind = word_token (take (word_end text 2 - 2) (drop 2 text)) in
+    elim (has_raw_prefix text) [ true ↦ may_be_raw kind | false ↦ false ]
+
 -- Strings, characters and lifetimes
 
 abbrev pub is_quote : ℕ → Bool
@@ -219,6 +239,8 @@ quoted text =
     let first = get_or_zero text 1 in
     if quote == 0x22 || first == b'\\' || get_or_zero text (1 + char_len first) == quote
     then quoted_up_to (closing_quote quote false 1 (drop 1 text))
+    else if first == b'r' && starts_raw_name (drop 1 text)
+    then (Lifetime, word_end text 3)
     else if is_word_byte first then (Lifetime, word_end text 1)
     else (Unknown, 1)
 
@@ -270,30 +292,6 @@ unfoldable pub raw_string : Text → TokenKind × ℕ
 raw_string text =
     let start = after_letters text + hash_count text + 1 in
     raw_up_to text (closing_raw (hash_count text) 0 start (drop start text))
-
--- Raw names, such as `r#type`
-
--- A name has one spelling, so only a word that is a keyword in every file may have the prefix.
-unfoldable pub may_be_raw : TokenKind → Bool
-may_be_raw Identifier = false
-may_be_raw Underscore = false
-may_be_raw Crate = false
-may_be_raw SelfType = false
-may_be_raw SelfValue = false
-may_be_raw Super = false
-may_be_raw Ensures = false
-may_be_raw Ghost = false
-may_be_raw Requires = false
-may_be_raw _ = true
-
-abbrev pub has_raw_prefix : Text → Bool
-has_raw_prefix text =
-    get_or_zero text 0 == b'r' && is_hash (get_or_zero text 1) && is_word_byte (get_or_zero text 2)
-
-unfoldable pub starts_raw_name : Text → Bool
-starts_raw_name text =
-    let kind = word_token (take (word_end text 2 - 2) (drop 2 text)) in
-    elim (has_raw_prefix text) [ true ↦ may_be_raw kind | false ↦ false ]
 
 -- Block comments
 

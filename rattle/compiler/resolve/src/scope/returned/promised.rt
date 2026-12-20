@@ -51,7 +51,9 @@ pub fn promised_lifetimes(function: &Item, written: Type<'_>, position: usize) -
 }
 
 fn named_in_result(function: &Item, written: &str) -> Option<Lifetime> {
-    let (name, declared) = (written.strip_prefix("'")?, function.generics().lifetimes());
+    let rest = written.strip_prefix("'")?;
+    let name = rest.strip_prefix("r#").unwrap_or(rest);
+    let declared = function.generics().lifetimes();
     if name == "static" {
         return Some(Lifetime::Static);
     } else if name == "_" {
