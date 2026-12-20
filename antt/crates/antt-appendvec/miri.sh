@@ -32,10 +32,21 @@ MANIFEST=Cargo.toml LOCK=Cargo.lock
 # Miri's and the standard library's too. (Not cargo configuration
 # outside the workspace manifest — a .cargo/config.toml above it, RUSTFLAGS or CARGO_PROFILE_*
 # in the environment — which whoever runs this answers for.)
+# The key is of a file without the license lines and the blank line at its top, or behind its `#!`
+# line. This stands here, not only in devloop.sh, so that the key this script records when run on
+# its own is the key devloop.sh computes.
+below_the_license() {
+  [[ $# -gt 0 ]] || { command sha256sum; return; }
+  local it
+  for it; do
+    echo "$(sed -E '1,2{/^(\/\/|#) Copyright /{N;N;/\n(\/\/|#) SPDX-[^\n]*\n$/d}}' "$it" \
+      | sed -zE 's~^(#![^\n]*\n)?((//|#)( [^\n]*)?\n)*(//|#) Modified by Anthropic[^\n]*\n((//|#) See NOTICE[^\n]*\n)?\n~\1~' | command sha256sum | cut -d' ' -f1)  $it"
+  done
+}
 key() {
   {
     find crates/antt-appendvec \( -type f -o -type l \) ! -path "$RECORD" ! -name BUILD.bazel ! -path crates/antt-appendvec/Cargo.toml -print0 \
-      | LC_ALL=C sort -z | xargs -0 sha256sum \
+      | LC_ALL=C sort -z | while IFS= read -r -d '' it; do below_the_license "$it" || exit 1; done \
       && awk '/^[[:space:]]*\[/ { bazel = /^\[+package\.metadata\./ } !bazel && !/^[[:space:]]*(#|$)/' crates/antt-appendvec/Cargo.toml \
       && awk '
         # the tables kept whole; the libc entry kept to its end, be it one line, an inline table

@@ -15,9 +15,20 @@ MANIFEST=Cargo.toml LOCK=Cargo.lock
 [[ ! -f tools/workspace/workspace.toml ]] || MANIFEST=tools/workspace/workspace.toml LOCK=tools/workspace/workspace.lock
 
 # The two files and this one, and of the workspace what antt-appendvec's key takes. The crate's other files cost no run.
+# The key is of a file without the license lines and the blank line at its top, or behind its `#!`
+# line. This stands here, not only in devloop.sh, so that the key this script records when run on
+# its own is the key devloop.sh computes.
+below_the_license() {
+  [[ $# -gt 0 ]] || { command sha256sum; return; }
+  local it
+  for it; do
+    echo "$(sed -E '1,2{/^(\/\/|#) Copyright /{N;N;/\n(\/\/|#) SPDX-[^\n]*\n$/d}}' "$it" \
+      | sed -zE 's~^(#![^\n]*\n)?((//|#)( [^\n]*)?\n)*(//|#) Modified by Anthropic[^\n]*\n((//|#) See NOTICE[^\n]*\n)?\n~\1~' | command sha256sum | cut -d' ' -f1)  $it"
+  done
+}
 key() {
   {
-    sha256sum "$CRATE/src/raw.rs" "$CRATE/src/raw/tests.rs" "$CRATE/miri.sh" \
+    below_the_license "$CRATE/src/raw.rs" "$CRATE/src/raw/tests.rs" "$CRATE/miri.sh" \
       && awk '
         # the tables kept whole; the libc entry kept to its end, be it one line, an inline table
         # broken over several, or a [workspace.dependencies.libc] table

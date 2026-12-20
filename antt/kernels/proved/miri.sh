@@ -15,9 +15,20 @@ MANIFEST=Cargo.toml
 [[ ! -f tools/workspace/workspace.toml ]] || MANIFEST=tools/workspace/workspace.toml
 
 # The files that make, lend and empty heaps, their tests and this script; the edition, the profiles and the compiler.
+# The key is of a file without the license lines and the blank line at its top, or behind its `#!`
+# line. This stands here, not only in devloop.sh, so that the key this script records when run on
+# its own is the key devloop.sh computes.
+below_the_license() {
+  [[ $# -gt 0 ]] || { command sha256sum; return; }
+  local it
+  for it; do
+    echo "$(sed -E '1,2{/^(\/\/|#) Copyright /{N;N;/\n(\/\/|#) SPDX-[^\n]*\n$/d}}' "$it" \
+      | sed -zE 's~^(#![^\n]*\n)?((//|#)( [^\n]*)?\n)*(//|#) Modified by Anthropic[^\n]*\n((//|#) See NOTICE[^\n]*\n)?\n~\1~' | command sha256sum | cut -d' ' -f1)  $it"
+  done
+}
 key() {
   {
-    sha256sum "$STORE"/src/{hint,life,pool,raw}.rs "$STORE"/src/{raw,life}/*.rs "$CRATE"/src/{lib,shelf}.rs "$CRATE"/{tests/*.rs,miri.sh} \
+    below_the_license "$STORE"/src/{hint,life,pool,raw}.rs "$STORE"/src/{raw,life}/*.rs "$CRATE"/src/{lib,shelf}.rs "$CRATE"/{tests/*.rs,miri.sh} \
       && awk '/^\[/ { keep = /^\[workspace\.package\]|^\[profile\./ } keep && !/^[[:space:]]*(#|$)/' "$MANIFEST" \
       && rustc --version
   } | sha256sum | cut -d' ' -f1
