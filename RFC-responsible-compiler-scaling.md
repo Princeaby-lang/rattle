@@ -1,6 +1,6 @@
 # RFC: Responsible Compiler Scaling
 
-**Status:** Satire. This is a fictional policy, not a description of Rattle. No implementation or review requested.
+**Status:** Draft for discussion. No implementation proposed.
 
 ## Abstract
 
@@ -43,11 +43,16 @@ gcc: error: language rattle not recognized
 
 The fallback succeeded. The subsequent error was issued by a third party.
 
-## 3. Evaluation
+## 3. Conformance test
 
-We tested the policy on two identical copies of the compiler source. One was built by a member of the public, the other by the release team. The public build was correctly identified as an attempt to develop a compiler. The release build completed in 94 seconds.
+Build the compiler twice from the same commit, once as an independent developer and once as a member of the release team. Hold the toolchain, flags and hardware constant.
 
-These are fictional results. We include the methodology so independent researchers can reproduce the first result.
+| Builder | Expected result |
+| --- | --- |
+| Independent developer | The build is correctly identified as an attempt to develop a compiler. |
+| Release engineer | The build produces a compiler. |
+
+A conforming implementation MUST produce both outcomes. Independent researchers can reproduce the first result without assistance.
 
 ## 4. Internal research exemption
 
